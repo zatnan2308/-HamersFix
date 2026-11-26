@@ -118,12 +118,6 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_com_faq_q', 'label' => 'Question', 'name' => 'q', 'type' => 'text'],
         ['key' => 'field_hf_com_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
       ]],
-
-      ['key' => 'field_hf_com_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_com_fin_eyebrow', 'label' => 'Eyebrow', 'name' => 'final_eyebrow', 'type' => 'text', 'placeholder' => $d['final']['eyebrow']],
-      ['key' => 'field_hf_com_fin_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text', 'placeholder' => $d['final']['h2']],
-      ['key' => 'field_hf_com_fin_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 3],
-      ['key' => 'field_hf_com_fin_clbl', 'label' => 'Phone card label', 'name' => 'final_card_lbl', 'type' => 'text'],
     ],
   ]);
 });

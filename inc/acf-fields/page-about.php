@@ -122,12 +122,6 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_ab_fr_items', 'label' => 'Checklist', 'name' => 'friendly_items', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add item', 'sub_fields' => [
         ['key' => 'field_hf_ab_fr_item', 'label' => 'Text', 'name' => 'text', 'type' => 'text'],
       ]],
-
-      ['key' => 'field_hf_ab_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_ab_fin_eyebrow', 'label' => 'Eyebrow', 'name' => 'final_eyebrow', 'type' => 'text', 'placeholder' => $d['final']['eyebrow']],
-      ['key' => 'field_hf_ab_fin_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text', 'placeholder' => $d['final']['h2']],
-      ['key' => 'field_hf_ab_fin_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 3],
-      ['key' => 'field_hf_ab_fin_clbl', 'label' => 'Phone card label', 'name' => 'final_card_lbl', 'type' => 'text'],
     ],
   ]);
 });

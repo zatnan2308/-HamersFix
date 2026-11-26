@@ -86,15 +86,6 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_av_price_amount', 'label' => 'Box amount', 'name' => 'price_amount', 'type' => 'text', 'placeholder' => $d['price']['amount']],
       ['key' => 'field_hf_av_price_note', 'label' => 'Box note', 'name' => 'price_note', 'type' => 'text', 'placeholder' => $d['price']['note']],
       ['key' => 'field_hf_av_price_cta', 'label' => 'Box button label', 'name' => 'price_cta', 'type' => 'text', 'placeholder' => $d['price']['cta']],
-
-      ['key' => 'field_hf_av_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_av_final_eyebrow', 'label' => 'Eyebrow', 'name' => 'final_eyebrow', 'type' => 'text', 'placeholder' => $d['final']['eyebrow']],
-      ['key' => 'field_hf_av_final_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text', 'placeholder' => $d['final']['h2']],
-      ['key' => 'field_hf_av_final_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 3],
-      ['key' => 'field_hf_av_final_signals', 'label' => 'Signals', 'name' => 'final_signals', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add signal', 'sub_fields' => [
-        ['key' => 'field_hf_av_sig_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text'],
-        ['key' => 'field_hf_av_sig_sub', 'label' => 'Sub', 'name' => 'sub', 'type' => 'text'],
-      ]],
     ],
   ]);
 });

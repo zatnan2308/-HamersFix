@@ -53,7 +53,7 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
   <nav class="crumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'hamersfix'); ?>">
     <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'hamersfix'); ?></a>
     <span>›</span>
-    <a href="#"><?php esc_html_e('Maintenance', 'hamersfix'); ?></a>
+    <span class="crumbs__txt"><?php esc_html_e('Maintenance', 'hamersfix'); ?></span>
     <span>›</span>
     <b><?php echo esc_html(get_the_title()); ?></b>
   </nav>
@@ -65,6 +65,7 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
         <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_pg('hero_eyebrow', $d['hero']['eyebrow'])); ?></span>
         <h1 id="svc-h"><?php echo esc_html(hf_pg('hero_h1', $d['hero']['h1'])); ?></h1>
         <p class="lede"><?php echo esc_html(hf_pg('hero_lede', $d['hero']['lede'])); ?></p>
+        <?php echo hf_google_badge('hero'); /* escaped inside */ ?>
 
         <div class="ctas">
           <a class="btn btn--cta btn--lg" href="tel:<?php echo esc_attr($phone_l); ?>" data-call-tracking="dc-hero">
@@ -96,7 +97,7 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
         <?php endif; ?>
       </div>
 
-      <figure class="hero-photo">
+      <?php ob_start(); ?>
         <?php if ($hero_url) : ?>
           <img src="<?php echo esc_url($hero_url); ?>" alt="<?php echo esc_attr($hero_alt); ?>" loading="eager" fetchpriority="high">
         <?php endif; ?>
@@ -105,7 +106,8 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
           <small><?php echo esc_html(hf_pg('hero_tag_small', $d['hero']['tag_small'])); ?></small>
           <?php echo esc_html(hf_pg('hero_tag_text', $d['hero']['tag_text'])); ?>
         </div>
-      </figure>
+      <?php $hf_media = '<div class="hero-photo lf-hero__art">' . ob_get_clean() . '</div>';
+      hf_lead_hero_panel($hf_media, 'deep-cleaning'); ?>
     </div>
   </section>
 
@@ -192,7 +194,7 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
       <div class="benefit-grid">
         <?php foreach ($why as $c) : ?>
           <div class="benefit">
-            <div class="benefit__ic"><?php echo isset($c['icon']) ? $c['icon'] : ''; /* trusted SVG */ ?></div>
+            <div class="benefit__ic"><?php echo hf_kses_svg(isset($c['icon']) ? $c['icon'] : ''); /* SVG-only allowlist */ ?></div>
             <h3><?php echo esc_html(isset($c['h3']) ? $c['h3'] : ''); ?></h3>
             <p><?php echo esc_html(isset($c['p']) ? $c['p'] : ''); ?></p>
           </div>
@@ -242,40 +244,6 @@ $dot_class = ['g' => '', 'o' => ' dot--o', 'b' => ' dot--b'];
     </div>
   </section>
 
-  <!-- 7 · FINAL CTA -->
-  <section class="final-cta" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html(hf_pg('final_eyebrow', $d['final']['eyebrow'])); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('final_h2', $d['final']['h2'])); ?></h2>
-        <p><?php echo esc_html(hf_pg('final_intro', $d['final']['intro'])); ?></p>
-        <div class="signals">
-          <?php foreach ($signals as $sg) : ?>
-            <div class="sig"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="tx"><b><?php echo esc_html(isset($sg['title']) ? $sg['title'] : ''); ?></b><?php echo esc_html(isset($sg['sub']) ? $sg['sub'] : ''); ?></div></div>
-          <?php endforeach; ?>
-        </div>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php esc_html_e('Call our dispatcher', 'hamersfix'); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>">
-          <svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
-          <div>
-            <div class="digits"><?php echo esc_html($phone_d); ?></div>
-            <div class="sub"><?php esc_html_e('Real person · < 60-second wait', 'hamersfix'); ?></div>
-          </div>
-        </a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>">
-          <?php esc_html_e('Book online — 60 second flow', 'hamersfix'); ?>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
-        <div class="hours">
-          <span class="dot"></span>
-          <?php echo esc_html(hf_hours_short()); ?>
-        </div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

@@ -113,12 +113,6 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
       ]],
 
-      /* ---- CTA band ---- */
-      ['key' => 'field_hf_h_tab_cta', 'label' => 'CTA band', 'type' => 'tab'],
-      ['key' => 'field_hf_cta_eyebrow', 'label' => 'Eyebrow', 'name' => 'cta_eyebrow', 'type' => 'text', 'default_value' => $h['cta_eyebrow']],
-      ['key' => 'field_hf_cta_h2', 'label' => 'Heading', 'name' => 'cta_h2', 'type' => 'text', 'default_value' => $h['cta_h2']],
-      ['key' => 'field_hf_cta_intro', 'label' => 'Intro', 'name' => 'cta_intro', 'type' => 'textarea', 'rows' => 2, 'default_value' => $h['cta_intro']],
-
       /* ---- SEO ---- */
       ['key' => 'field_hf_h_tab_seo', 'label' => 'SEO', 'type' => 'tab'],
       ['key' => 'field_hf_h_seo_title', 'label' => 'SEO title', 'name' => 'seo_title', 'type' => 'text'],

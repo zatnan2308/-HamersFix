@@ -19,7 +19,7 @@ $phone_l   = hf_phone_link();
 $phone_d   = hf_phone_display();
 $booking   = hf_booking_url();
 $areas_url = hf_page_url('service-areas', '#');
-$ref_url   = home_url('/services/refrigerator-repair/');
+$ref_url   = hf_page_url('appliance-repair-services', home_url('/services/refrigerator-repair/'));
 $com_url   = hf_page_url('commercial', '#');
 $brands_url = hf_page_url('brands', '#');
 $call      = sprintf(__('Call %s', 'hamersfix'), $phone_d);
@@ -80,7 +80,7 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
           <ul>
             <?php foreach ($witems as $it) : ?>
               <li>
-                <span class="ic"><?php echo isset($it['icon']) ? $it['icon'] : ''; /* trusted SVG */ ?></span>
+                <span class="ic"><?php echo hf_kses_svg(isset($it['icon']) ? $it['icon'] : ''); /* SVG-only allowlist */ ?></span>
                 <span class="tx"><?php echo esc_html(isset($it['title']) ? $it['title'] : ''); ?><small><?php echo esc_html(isset($it['sub']) ? $it['sub'] : ''); ?></small></span>
               </li>
             <?php endforeach; ?>
@@ -101,7 +101,7 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
       <div class="values">
         <?php foreach ($values as $c) : ?>
           <div class="value">
-            <div class="ic"><?php echo isset($c['icon']) ? $c['icon'] : ''; /* trusted SVG */ ?></div>
+            <div class="ic"><?php echo hf_kses_svg(isset($c['icon']) ? $c['icon'] : ''); /* SVG-only allowlist */ ?></div>
             <h3><?php echo esc_html(isset($c['h3']) ? $c['h3'] : ''); ?></h3>
             <p><?php echo esc_html(isset($c['p']) ? $c['p'] : ''); ?></p>
           </div>
@@ -122,7 +122,7 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
         <div class="pillars">
           <?php foreach ($pillars as $p) : ?>
             <div class="pillar">
-              <div class="ic"><?php echo isset($p['icon']) ? $p['icon'] : ''; /* trusted SVG */ ?></div>
+              <div class="ic"><?php echo hf_kses_svg(isset($p['icon']) ? $p['icon'] : ''); /* SVG-only allowlist */ ?></div>
               <div class="val"><?php echo esc_html(isset($p['val']) ? $p['val'] : ''); ?></div>
               <div class="lbl"><?php echo esc_html(isset($p['lbl']) ? $p['lbl'] : ''); ?></div>
               <div class="sub"><?php echo esc_html(isset($p['sub']) ? $p['sub'] : ''); ?></div>
@@ -257,23 +257,6 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
     </div>
   </section>
 
-  <!-- 10 · FINAL CTA -->
-  <section class="final-cta" id="book" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html(hf_pg('final_eyebrow', $d['final']['eyebrow'])); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('final_h2', $d['final']['h2'])); ?></h2>
-        <p><?php echo esc_html(hf_pg('final_intro', $d['final']['intro'])); ?></p>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php echo esc_html(hf_pg('final_card_lbl', $d['final']['card_lbl'])); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>"><svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><div><div class="digits"><?php echo esc_html($phone_d); ?></div><div class="sub"><?php esc_html_e('Real person · < 60 sec wait', 'hamersfix'); ?></div></div></a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>"><?php echo esc_html(hf_pg('hero_cta_label', $d['hero']['cta_label'])); ?> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        <div class="hours"><span class="dot"></span><?php echo esc_html(hf_hours_short()); ?></div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

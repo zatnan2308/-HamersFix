@@ -41,11 +41,6 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_sv_step_desc', 'label' => 'Description', 'name' => 'desc', 'type' => 'textarea', 'rows' => 2],
         ['key' => 'field_hf_sv_step_time', 'label' => 'Time', 'name' => 'time', 'type' => 'text'],
       ]],
-
-      ['key' => 'field_hf_sv_tab_cta', 'label' => 'CTA band', 'type' => 'tab'],
-      ['key' => 'field_hf_sv_cta_eyebrow', 'label' => 'Eyebrow', 'name' => 'cta_eyebrow', 'type' => 'text', 'placeholder' => $d['cta']['eyebrow']],
-      ['key' => 'field_hf_sv_cta_h2', 'label' => 'Heading', 'name' => 'cta_h2', 'type' => 'text', 'placeholder' => $d['cta']['h2']],
-      ['key' => 'field_hf_sv_cta_intro', 'label' => 'Intro', 'name' => 'cta_intro', 'type' => 'textarea', 'rows' => 2],
     ],
   ]);
 });

@@ -45,11 +45,6 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_rv_r_name', 'label' => 'Author', 'name' => 'name', 'type' => 'text'],
         ['key' => 'field_hf_rv_r_meta', 'label' => 'Meta', 'name' => 'meta', 'type' => 'text'],
       ]],
-
-      ['key' => 'field_hf_rv_tab_cta', 'label' => 'CTA band', 'type' => 'tab'],
-      ['key' => 'field_hf_rv_cta_eyebrow', 'label' => 'Eyebrow', 'name' => 'cta_eyebrow', 'type' => 'text', 'placeholder' => $d['cta']['eyebrow']],
-      ['key' => 'field_hf_rv_cta_h2', 'label' => 'Heading', 'name' => 'cta_h2', 'type' => 'text', 'placeholder' => $d['cta']['h2']],
-      ['key' => 'field_hf_rv_cta_intro', 'label' => 'Intro', 'name' => 'cta_intro', 'type' => 'textarea', 'rows' => 2],
     ],
   ]);
 });

@@ -101,9 +101,9 @@ function hf_com_list($v) {
     <div class="s__body">
       <div class="com-svc-grid">
         <?php foreach ($services as $c) : $chips = hf_com_list(isset($c['chips']) ? $c['chips'] : []); ?>
-          <a class="com-svc" href="#book">
+          <a class="com-svc" href="#request">
             <div class="com-svc__art" style="background: <?php echo esc_attr(isset($c['gradient']) ? $c['gradient'] : 'var(--brand-900)'); ?>;">
-              <div class="ic"><?php echo isset($c['icon']) ? $c['icon'] : ''; /* trusted SVG */ ?></div>
+              <div class="ic"><?php echo hf_kses_svg(isset($c['icon']) ? $c['icon'] : ''); /* SVG-only allowlist */ ?></div>
             </div>
             <div class="com-svc__bd">
               <h3><?php echo esc_html(isset($c['title']) ? $c['title'] : ''); ?></h3>
@@ -128,7 +128,7 @@ function hf_com_list($v) {
       <div class="down-grid">
         <?php foreach ($downtime as $c) : ?>
           <div class="down-card">
-            <div class="ic"><?php echo isset($c['icon']) ? $c['icon'] : ''; /* trusted SVG */ ?></div>
+            <div class="ic"><?php echo hf_kses_svg(isset($c['icon']) ? $c['icon'] : ''); /* SVG-only allowlist */ ?></div>
             <h3><?php echo esc_html(isset($c['title']) ? $c['title'] : ''); ?></h3>
             <p><?php echo esc_html(isset($c['desc']) ? $c['desc'] : ''); ?></p>
           </div>
@@ -149,7 +149,7 @@ function hf_com_list($v) {
         <div class="pillars">
           <?php foreach ($pillars as $p) : ?>
             <div class="pillar">
-              <div class="ic"><?php echo isset($p['icon']) ? $p['icon'] : ''; /* trusted SVG */ ?></div>
+              <div class="ic"><?php echo hf_kses_svg(isset($p['icon']) ? $p['icon'] : ''); /* SVG-only allowlist */ ?></div>
               <div class="val"><?php echo esc_html(isset($p['val']) ? $p['val'] : ''); ?></div>
               <div class="lbl"><?php echo esc_html(isset($p['lbl']) ? $p['lbl'] : ''); ?></div>
               <div class="sub"><?php echo esc_html(isset($p['sub']) ? $p['sub'] : ''); ?></div>
@@ -256,23 +256,6 @@ function hf_com_list($v) {
     </div>
   </section>
 
-  <!-- 9 · FINAL CTA -->
-  <section class="final-cta" id="book" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html(hf_pg('final_eyebrow', $d['final']['eyebrow'])); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('final_h2', $d['final']['h2'])); ?></h2>
-        <p><?php echo esc_html(hf_pg('final_intro', $d['final']['intro'])); ?></p>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php echo esc_html(hf_pg('final_card_lbl', $d['final']['card_lbl'])); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>"><svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><div><div class="digits"><?php echo esc_html($phone_d); ?></div><div class="sub"><?php esc_html_e('Real person · < 60 sec wait', 'hamersfix'); ?></div></div></a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>"><?php echo esc_html(hf_pg('hero_cta_label', $d['hero']['cta_label'])); ?> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        <div class="hours"><span class="dot"></span><?php echo esc_html(hf_hours_short()); ?></div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

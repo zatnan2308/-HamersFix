@@ -60,6 +60,16 @@ function hf_defaults() {
       'diag_note'          => 'Diagnostic %s — waived when you repair.',
       'warranty_text'      => '3-month parts & labor warranty',
     ],
+    // "Request service" form + pre-footer block — Theme Settings → Google rating & Request form.
+    'request' => [
+      'eyebrow'    => 'Get in touch · Request service today',
+      'h2'         => 'Tell us what’s going on',
+      'intro'      => 'Describe the problem and we’ll call you back to schedule your visit. Same-day appointments may be available.',
+      'form_title' => 'Request service today',
+      'form_sub'   => 'Takes 30 seconds — our dispatcher calls you back to confirm a time.',
+      'band_title' => 'Same-day service available now',
+      'band_text'  => 'Don’t wait days for a repair — our technicians can often fix your appliance today.',
+    ],
     'hours' => [
       ['label' => 'Monday – Friday', 'open' => '7 AM',  'close' => '9 PM', 'closed' => false],
       ['label' => 'Saturday',        'open' => '8 AM',  'close' => '8 PM', 'closed' => false],
@@ -171,7 +181,7 @@ function hf_defaults() {
       'intro'   => 'After-hours service, maintenance contracts, NSF/health-code compliance, and insurance billing. We work with multi-unit operators and property managers.',
       'features' => ['After-hours emergency dispatch', 'NSF-compliant repairs', 'Maintenance contracts', 'Multi-unit pricing', 'Insurance & warranty billing', 'Net-30 terms available'],
       'cta_label' => 'Request a B2B quote — callback in 30 min',
-      'cta_url'   => '#',
+      'cta_url'   => '',
       'panel_label' => 'Active client snapshot',
       'stats' => [
         ['label' => 'Restaurants & cafés',         'value' => '34'],

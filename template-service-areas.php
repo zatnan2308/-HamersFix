@@ -23,10 +23,10 @@ $contact = hf_page_url('contact', $booking);
 /* ---- Defaults (editable via the page's ACF fields) ---- */
 $def_regions = [
   ['pill' => 'Tier 1 · Same-day priority', 'featured' => true, 'pill_cta' => false, 'title' => 'Gwinnett · Core', 'meta' => '6 cities · HQ region',
-   'cities' => ['Bethlehem', 'Braselton', 'Snellville', 'Monroe', 'Grayson', 'Statham', 'Watkinsville', 'Loganville'],
+   'cities' => ['Bethlehem', 'Lawrenceville', 'Dacula', 'Grayson', 'Snellville', 'Auburn'],
    'stats' => [['Avg arrival', '1.8 hr'], ['Same-day rate', '94%'], ['Jobs/month', '410']]],
   ['pill' => 'Tier 1 · Same-day', 'featured' => false, 'pill_cta' => false, 'title' => 'Barrow & Jackson · North', 'meta' => '4 cities · daily routes',
-   'cities' => ['Lawrenceville', 'Winder', 'Statham', 'Braselton', 'Hoschton', 'Auburn'],
+   'cities' => ['Winder', 'Statham', 'Braselton', 'Hoschton'],
    'stats' => [['Avg arrival', '2.4 hr'], ['Same-day rate', '88%'], ['Jobs/month', '295']]],
   ['pill' => 'Tier 2 · By appointment', 'featured' => false, 'pill_cta' => true, 'title' => 'Walton & Oconee · Outer ring', 'meta' => '4 cities · ~25 min from HQ',
    'cities' => ['Monroe', 'Loganville', 'Bogart', 'Watkinsville'],
@@ -55,7 +55,7 @@ $def_signals = [
 $regions  = hf_pg_rows('regions', $def_regions);
 $zones    = hf_pg_rows('zones', $def_zones);
 $features = hf_pg_rows('com_features', array_map(function ($t) { return ['text' => $t]; }, $def_features));
-$comstats = hf_pg_rows('com_stats', array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $def_comstats));
+$comstats = hf_pg_rows('sa_com_stats', array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $def_comstats));
 $faqs     = hf_pg_rows('faq', $def_faq);
 $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' => $s['b'], 'sub' => $s['sub']]; }, $def_signals));
 ?>
@@ -89,7 +89,7 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
         <h2><?php echo esc_html(hf_pg('book_h2', __('Ready to book?', 'hamersfix'))); ?></h2>
         <p><?php echo esc_html(hf_pg('book_p', __('You\'re on our coverage page — pick the option that fits. Booking takes about a minute through our scheduler.', 'hamersfix'))); ?></p>
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
-          <a class="btn btn--cta btn--lg" href="<?php echo esc_url($booking); ?>"<?php echo ($booking !== '#') ? ' target="_blank" rel="noopener"' : ''; ?> style="width: 100%;">
+          <a class="btn btn--cta btn--lg" href="<?php echo esc_url($booking); ?>"<?php echo hf_booking_is_external() ? ' target="_blank" rel="noopener"' : ''; ?> style="width: 100%;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
             <?php esc_html_e('Open booking form ↗', 'hamersfix'); ?>
           </a>
@@ -159,7 +159,7 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
             <h3><?php echo esc_html(isset($r['title']) ? $r['title'] : ''); ?></h3>
             <div class="meta"><?php echo esc_html(isset($r['meta']) ? $r['meta'] : ''); ?></div>
             <div class="cities">
-              <?php foreach ($rc as $c) echo '<a href="#">' . esc_html($c) . '</a>'; ?>
+              <?php foreach ($rc as $c) echo '<a href="#request" title="' . esc_attr(sprintf(__('Request service in %s', 'hamersfix'), $c)) . '">' . esc_html($c) . '</a>'; ?>
             </div>
             <?php if ($rstats) : ?>
               <div class="stats">
@@ -252,40 +252,6 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
     </div>
   </section>
 
-  <?php /* ── 8 · FINAL CTA ────────────────────────────────────────── */ ?>
-  <section class="final-cta" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php esc_html_e('Ready when you are', 'hamersfix'); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('final_h2', __('Tech at your door. Today, most likely.', 'hamersfix'))); ?></h2>
-        <p><?php echo esc_html(hf_pg('final_intro', "One call to a real dispatcher. Tell us your city and the appliance — we'll quote a flat rate and an arrival window on the spot.")); ?></p>
-        <div class="signals">
-          <?php foreach ($signals as $sg) : ?>
-            <div class="sig">
-              <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-              <div class="tx"><b><?php echo esc_html(isset($sg['b']) ? $sg['b'] : ''); ?></b><?php echo esc_html(isset($sg['sub']) ? $sg['sub'] : ''); ?></div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php esc_html_e('Call our dispatcher', 'hamersfix'); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>">
-          <svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
-          <div>
-            <div class="digits"><?php echo esc_html($phone_d); ?></div>
-            <div class="sub"><?php esc_html_e('Real person · < 60-second wait', 'hamersfix'); ?></div>
-          </div>
-        </a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>">
-          <?php esc_html_e('Book online — 60 second flow', 'hamersfix'); ?>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
-        <div class="hours"><span class="dot"></span><?php echo esc_html(hf_hours_short()); ?></div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

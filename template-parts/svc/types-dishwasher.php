@@ -1,6 +1,6 @@
 <?php if ( ! defined( "ABSPATH" ) ) { exit; } ?>
 <div class="types-grid">
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art"><span class="tag">Most common</span>
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="14" width="68" height="92" rx="5" fill="#fff" stroke="#0B4F9A" stroke-width="2"/><rect x="30" y="20" width="60" height="9" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><rect x="34" y="23" width="14" height="3" rx="1.5" fill="#99A2AD"/><rect x="36" y="35" width="48" height="63" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><rect x="54" y="40" width="12" height="3" rx="1.5" fill="#99A2AD"/></svg>
           </div>
@@ -11,7 +11,7 @@
             <div class="more">Get a quote <span>&rarr;</span></div>
           </div>
         </a>
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="36" y="14" width="48" height="92" rx="5" fill="#fff" stroke="#0B4F9A" stroke-width="2"/><rect x="40" y="20" width="40" height="9" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><rect x="43" y="23" width="12" height="3" rx="1.5" fill="#99A2AD"/><rect x="42" y="35" width="36" height="63" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/></svg>
           </div>
@@ -22,7 +22,7 @@
             <div class="more">Get a quote <span>&rarr;</span></div>
           </div>
         </a>
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art"><span class="tag">Premium</span>
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="16" width="68" height="88" rx="5" fill="#fff" stroke="#0B4F9A" stroke-width="2"/><line x1="26" y1="60" x2="94" y2="60" stroke="#0B4F9A" stroke-width="2"/><rect x="40" y="34" width="40" height="4" rx="2" fill="#99A2AD"/><rect x="40" y="80" width="40" height="4" rx="2" fill="#99A2AD"/></svg>
           </div>
@@ -33,7 +33,7 @@
             <div class="more">Get a quote <span>&rarr;</span></div>
           </div>
         </a>
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="22" width="68" height="82" rx="5" fill="#fff" stroke="#0B4F9A" stroke-width="2"/><rect x="22" y="14" width="76" height="9" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><rect x="36" y="36" width="48" height="58" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><circle cx="38" cy="109" r="3" fill="#99A2AD"/><circle cx="82" cy="109" r="3" fill="#99A2AD"/></svg>
           </div>
@@ -44,7 +44,7 @@
             <div class="more">Get a quote <span>&rarr;</span></div>
           </div>
         </a>
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art"><span class="tag">Custom cabinetry</span>
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="14" width="68" height="92" rx="5" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="2"/><rect x="56" y="22" width="4" height="78" rx="2" fill="#99A2AD"/></svg>
           </div>
@@ -55,7 +55,7 @@
             <div class="more">Get a quote <span>&rarr;</span></div>
           </div>
         </a>
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="28" width="68" height="78" rx="5" fill="#fff" stroke="#0B4F9A" stroke-width="2"/><rect x="30" y="32" width="60" height="9" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/><rect x="36" y="47" width="48" height="51" rx="3" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="1.5"/></svg>
           </div>

@@ -20,11 +20,11 @@ $hf_phone_d = hf_phone_display();
   <div class="drawer__body">
     <div class="drawer__cta">
       <div class="lbl"><?php esc_html_e('Need a tech today?', 'hamersfix'); ?></div>
-      <a class="num" href="tel:<?php echo esc_attr($hf_phone_l); ?>">
+      <a class="num" href="tel:<?php echo esc_attr($hf_phone_l); ?>" data-call-tracking="drawer">
         <svg width="18" height="18" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
         <?php echo esc_html($hf_phone_d); ?>
       </a>
-      <div class="hours"><span class="dot"></span><?php echo esc_html(hf_hours_short()); ?></div>
+      <div class="hours"><span class="dot"></span><?php echo hf_hours_short_html(); /* escaped inside */ ?></div>
     </div>
 
     <?php foreach ($hf_nav as $item) :
@@ -44,13 +44,20 @@ $hf_phone_d = hf_phone_display();
   </div>
   <div class="drawer__foot">
     <?php
-    $hf_legal = hf_opt_rows('footer_legal_links', hf_defaults()['footer']['legal']);
+    // Same rule as the footer legal row: only links with a real URL; fall back
+    // to the WordPress Privacy Policy page (when published) — never a dead '#'.
+    $hf_legal = function_exists('get_field') ? get_field('footer_legal_links', 'option') : null;
+    if (!is_array($hf_legal)) $hf_legal = [];
+    $hf_privacy = function_exists('get_privacy_policy_url') ? get_privacy_policy_url() : '';
+    if ($hf_privacy) array_unshift($hf_legal, ['label' => __('Privacy Policy', 'hamersfix'), 'url' => $hf_privacy]);
     $hf_shown = 0;
+    $hf_seen  = [];
     foreach ($hf_legal as $l) {
       if ($hf_shown >= 2) break;
-      $label = is_array($l) ? (isset($l['label']) ? $l['label'] : '') : $l;
-      $url   = is_array($l) ? (isset($l['url']) ? $l['url'] : '#') : '#';
-      if (!$label) continue;
+      $label = is_array($l) ? (isset($l['label']) ? trim((string) $l['label']) : '') : '';
+      $url   = is_array($l) ? (isset($l['url']) ? trim((string) $l['url']) : '') : '';
+      if ($label === '' || $url === '' || $url === '#' || isset($hf_seen[$url])) continue;
+      $hf_seen[$url] = true;
       echo '<a href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
       $hf_shown++;
     }

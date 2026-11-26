@@ -32,7 +32,8 @@ function hf_output_schema() {
   $faq = hf_schema_faq();
   if ($faq) $graph[] = $faq;
 
-  if (is_singular('service')) {
+  // Service + breadcrumbs on every priced service page (repair CPT, cleaning, commercial).
+  if (is_singular('service') || is_page_template(['template-deep-cleaning.php', 'template-air-vent.php', 'template-commercial.php'])) {
     $graph[] = hf_schema_service();
     $bc = hf_schema_breadcrumb();
     if ($bc) $graph[] = $bc;
@@ -131,31 +132,17 @@ function hf_time_24($s) {
 }
 
 function hf_schema_hours() {
+  // Same day parser as the front end (hf_hours_for_js): "Mon – Fri" ranges,
+  // "Saturday & Sunday" lists, 3-letter names, wrap-around ranges.
   $order = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   $out = [];
-  foreach (hf_get_hours() as $row) {
+  foreach (hf_hours_for_js() as $row) {
     if (!empty($row['closed'])) continue;
-    $label = isset($row['label']) ? $row['label'] : '';
-    $open  = hf_time_24(isset($row['open']) ? $row['open'] : '');
-    $close = hf_time_24(isset($row['close']) ? $row['close'] : '');
-    if (!$open || !$close) continue;
-
-    $found = [];
-    foreach ($order as $i => $name) {
-      if (stripos($label, $name) !== false) $found[$i] = $name;
-    }
-    ksort($found);
-
+    $open  = hf_time_24($row['open']);
+    $close = hf_time_24($row['close']);
+    if (!$open || !$close || empty($row['days'])) continue;
     $days = [];
-    if (count($found) >= 2) {
-      $idx = array_keys($found);
-      for ($i = min($idx); $i <= max($idx); $i++) $days[] = $order[$i];
-    } elseif (count($found) === 1) {
-      $days = array_values($found);
-    } else {
-      continue;
-    }
-
+    foreach ($row['days'] as $i) $days[] = $order[$i];
     $out[] = [
       '@type'     => 'OpeningHoursSpecification',
       'dayOfWeek' => $days,
@@ -206,11 +193,10 @@ function hf_schema_service() {
 }
 
 function hf_schema_breadcrumb() {
-  return [
-    '@type'           => 'BreadcrumbList',
-    'itemListElement' => [
-      ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url('/')],
-      ['@type' => 'ListItem', 'position' => 2, 'name' => get_the_title(), 'item' => get_permalink()],
-    ],
-  ];
+  $items = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url('/')]];
+  // Repair services sit under the "Residential" landing page, as in the visible crumbs.
+  $landing = is_singular('service') ? hf_page_url('appliance-repair-services', '') : '';
+  if ($landing) $items[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Appliance Repair Services', 'item' => $landing];
+  $items[] = ['@type' => 'ListItem', 'position' => count($items) + 1, 'name' => get_the_title(), 'item' => get_permalink()];
+  return ['@type' => 'BreadcrumbList', 'itemListElement' => $items];
 }

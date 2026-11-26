@@ -109,11 +109,34 @@ function hf_demo_handle($overwrite) {
 /* ---- Core: write one field (respecting fill-vs-overwrite) ------ */
 function hf_demo_set($name, $value, $post_id, $overwrite, &$count) {
   if ($value === null || $value === '' || $value === []) return;
+  // Write by FIELD KEY, resolved from the groups attached to this post. Writing
+  // by name lets ACF pick the first group anywhere with that name (e.g. Home's
+  // com_stats label/value vs Service Areas' k/v/suffix), which stored rows with
+  // the wrong sub-fields and rendered them empty.
+  $selector = hf_demo_field_key($name, $post_id);
   if (!$overwrite) {
-    $cur = get_field($name, $post_id);
-    if ($cur !== null && $cur !== '' && $cur !== false && $cur !== []) return; // keep user value
+    if (is_numeric($post_id) && metadata_exists('post', (int) $post_id, $name)) return; // keep user value (incl. a deliberate false/0)
+    if (!is_numeric($post_id)) {
+      $cur = get_field($selector, $post_id);
+      if ($cur !== null && $cur !== '' && $cur !== false && $cur !== []) return;
+    }
   }
-  if (update_field($name, $value, $post_id)) $count++;
+  if (update_field($selector, $value, $post_id)) $count++;
+}
+
+/** Field key for $name among the field groups shown on $post_id (falls back to the name). */
+function hf_demo_field_key($name, $post_id) {
+  static $cache = [];
+  if (!is_numeric($post_id) || !function_exists('acf_get_field_groups') || !function_exists('acf_get_fields')) return $name;
+  $ck = $post_id . '|' . $name;
+  if (isset($cache[$ck])) return $cache[$ck];
+  $key = $name;
+  foreach ((array) acf_get_field_groups(['post_id' => (int) $post_id]) as $group) {
+    foreach ((array) acf_get_fields($group) as $field) {
+      if (isset($field['name'], $field['key']) && $field['name'] === $name) { $key = $field['key']; break 2; }
+    }
+  }
+  return $cache[$ck] = $key;
 }
 
 /** Wrap a flat list of strings as repeater rows: [['<key>' => value], ...]. */
@@ -182,7 +205,9 @@ function hf_demo_apply($overwrite, &$count) {
 
       $is_ref   = (isset($s['icon']) && $s['icon'] === 'fridge');
       $appl     = trim(preg_replace('/\s*Repair\s*$/i', '', $s['title'])); // "Refrigerator"
-      $appl_low = strtolower($appl);
+      // Plural for running copy: "repair washers across…", not "repair washer".
+      $hf_plural = ['fridge' => 'refrigerators', 'washer' => 'washers', 'dryer' => 'dryers', 'dishwasher' => 'dishwashers', 'oven' => 'ovens and ranges', 'cooktop' => 'cooktops'];
+      $appl_low = (isset($s['icon']) && isset($hf_plural[$s['icon']])) ? $hf_plural[$s['icon']] : strtolower($appl) . 's';
 
       // Hero (all services) — keeps the edit screen populated.
       hf_demo_set('hero_eyebrow', 'EPA-certified · Same-day available', $pid, $overwrite, $count);
@@ -278,7 +303,6 @@ function hf_demo_apply($overwrite, &$count) {
       'brands_eyebrow', 'brands_h2', 'brands_intro',
       'reviews_eyebrow', 'reviews_h2', 'reviews_intro',
       'faq_eyebrow', 'faq_h2', 'faq_intro',
-      'cta_eyebrow', 'cta_h2', 'cta_intro',
     ] as $k) {
       if (isset($h[$k])) hf_demo_set($k, $h[$k], $home_id, $overwrite, $count);
     }

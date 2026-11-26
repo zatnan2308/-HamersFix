@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) exit;
 <div class="topline" role="region" aria-label="<?php esc_attr_e('Business hours and location', 'hamersfix'); ?>">
   <div class="topline__inner">
     <div class="grp">
-      <span>🕒 <?php echo esc_html(hf_hours_short()); ?></span>
+      <span>🕒 <?php echo hf_hours_short_html(); /* escaped inside */ ?></span>
       <span class="sep"></span>
       <span>📍 <?php echo esc_html(hf_serving_area()); ?></span>
     </div>

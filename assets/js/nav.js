@@ -46,6 +46,10 @@
         item.classList.contains('is-open') ? close() : open();
       });
       btn.addEventListener('focus', open);
+      // Close when keyboard focus leaves the item (Tab past the panel).
+      item.addEventListener('focusout', function (e) {
+        if (!e.relatedTarget || !item.contains(e.relatedTarget)) close();
+      });
     });
 
     document.addEventListener('keydown', function (e) {
@@ -69,15 +73,36 @@
       scrim.classList.add('is-open');
       burger.setAttribute('aria-expanded', 'true');
       drawer.setAttribute('aria-hidden', 'false');
+      drawer.removeAttribute('inert');
       document.body.classList.add('drawer-locked');
+      // Move focus into the drawer (close button first).
+      var first = closeBtn || drawer.querySelector('a, button, summary');
+      if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 60);
     };
     var close = function () {
+      var wasOpen = drawer.classList.contains('is-open');
       drawer.classList.remove('is-open');
       scrim.classList.remove('is-open');
       burger.setAttribute('aria-expanded', 'false');
       drawer.setAttribute('aria-hidden', 'true');
+      drawer.setAttribute('inert', '');
       document.body.classList.remove('drawer-locked');
+      if (wasOpen && drawer.contains(document.activeElement)) burger.focus();
     };
+    drawer.setAttribute('inert', ''); // closed on load: not focusable
+
+    // Keep Tab inside the open drawer.
+    drawer.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || !drawer.classList.contains('is-open')) return;
+      var f = Array.prototype.filter.call(
+        drawer.querySelectorAll('a[href], button:not([disabled]), summary, input, select, textarea'),
+        function (el) { return el.offsetParent !== null; }
+      );
+      if (!f.length) return;
+      var firstEl = f[0], lastEl = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+    });
 
     burger.addEventListener('click', function () {
       drawer.classList.contains('is-open') ? close() : open();

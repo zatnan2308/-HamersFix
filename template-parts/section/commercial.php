@@ -9,7 +9,11 @@ $c           = hf_defaults()['commercial'];
 $hf_features = hf_home_rows('com_features', array_map(function ($t) { return ['text' => $t]; }, $c['features']));
 $hf_stats    = hf_home_rows('com_stats', $c['stats']);
 $hf_cta_url  = hf_home('com_cta_url', '');
-if (!$hf_cta_url) $hf_cta_url = hf_booking_url();
+if (!$hf_cta_url || $hf_cta_url === '#') {
+  // B2B quote → the Commercial page's request form (preselects "Commercial").
+  $hf_com_page = hf_page_url('commercial', '');
+  $hf_cta_url  = $hf_com_page ? $hf_com_page . '#request' : '#request';
+}
 ?>
 <section class="s" id="commercial" aria-labelledby="com-h">
   <div class="s__body">

@@ -11,7 +11,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HF_VERSION', '1.0.1');
+define('HF_VERSION', '1.1.0');
 define('HF_DIR', get_template_directory());
 define('HF_URI', get_template_directory_uri());
 
@@ -35,6 +35,10 @@ $hf_includes = [
   'inc/demo-import.php',  // admin "Demo Data" importer (fill-empty / reset)
   'inc/demo-pages.php',   // demo importer: the 7 section pages
   'inc/editor.php',       // classic editor for ACF-driven page templates
+  'inc/leads/leads-core.php',    // leads: tables, settings, classification
+  'inc/leads/leads-capture.php', // leads: form + phone-click endpoints, email
+  'inc/leads/leads-front.php',   // leads: front-end JS/CSS, GTM/gtag, hero panel
+  'inc/leads/leads-admin.php',   // leads: admin "Leads" screens + statistics
 ];
 
 foreach ($hf_includes as $hf_file) {

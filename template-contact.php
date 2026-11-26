@@ -62,7 +62,7 @@ function hf_ch_href($kind, $phone_l, $booking) {
     ?>
       <a class="ch<?php echo $primary ? ' --primary' : ''; ?>" href="<?php echo $href; ?>">
         <?php if ($badge) : ?><span class="badge"<?php echo $bstyle; ?>><?php if ($primary) echo '<span class="dot"></span>'; echo esc_html($badge); ?></span><?php endif; ?>
-        <div class="ic"><?php echo isset($c['icon']) ? $c['icon'] : ''; /* trusted SVG */ ?></div>
+        <div class="ic"><?php echo hf_kses_svg(isset($c['icon']) ? $c['icon'] : ''); /* SVG-only allowlist */ ?></div>
         <h3><?php echo esc_html(isset($c['h3']) ? $c['h3'] : ''); ?></h3>
         <p class="ds"><?php echo esc_html(isset($c['ds']) ? $c['ds'] : ''); ?></p>
         <div class="action"><?php
@@ -111,8 +111,8 @@ function hf_ch_href($kind, $phone_l, $booking) {
           <h3><span class="ic"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><?php echo esc_html(hf_pg('info_hours_h3', $d['info']['hours_h3'])); ?></h3>
           <div class="hours-list">
             <?php
-            // Per-day rows from Theme Settings, with "today" highlighted by site timezone.
-            $today = date_i18n('l'); // e.g. "Monday"
+            // Per-day rows from Theme Settings. "Today" is highlighted in the
+            // browser (lead-form.js) — the page is cached, so PHP can't know the day.
             foreach (hf_get_hours() as $hr) {
               $label = isset($hr['label']) ? $hr['label'] : '';
               if (!empty($hr['closed'])) {
@@ -120,8 +120,8 @@ function hf_ch_href($kind, $phone_l, $booking) {
               } else {
                 $time = trim((isset($hr['open']) ? $hr['open'] : '') . ' – ' . (isset($hr['close']) ? $hr['close'] : ''));
               }
-              $is_today = ($label !== '' && stripos($label, $today) !== false);
-              echo '<div class="row' . ($is_today ? ' --today' : '') . '"><span class="day">' . esc_html($label) . ($is_today ? ' · ' . esc_html__('Today', 'hamersfix') : '') . '</span><span class="time">' . esc_html($time) . '</span></div>';
+              $days = implode(',', hf_hours_parse_days($label));
+              echo '<div class="row" data-hf-days="' . esc_attr($days) . '"><span class="day">' . esc_html($label) . '</span><span class="time">' . esc_html($time) . '</span></div>';
             }
             ?>
           </div>
@@ -155,23 +155,6 @@ function hf_ch_href($kind, $phone_l, $booking) {
     </div>
   </section>
 
-  <!-- 4 · FINAL CTA -->
-  <section class="final-cta" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html(hf_pg('final_eyebrow', $d['final']['eyebrow'])); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('final_h2', $d['final']['h2'])); ?></h2>
-        <p><?php echo esc_html(hf_pg('final_intro', $d['final']['intro'])); ?></p>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php echo esc_html(hf_pg('final_card_lbl', $d['final']['card_lbl'])); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>"><svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><div><div class="digits"><?php echo esc_html($phone_d); ?></div><div class="sub"><?php esc_html_e('Residential · < 60 sec wait', 'hamersfix'); ?></div></div></a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>"><?php esc_html_e('Book online — 60 second flow', 'hamersfix'); ?> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        <div class="hours-x"><span class="dot"></span><?php echo esc_html(hf_hours_short()); ?></div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

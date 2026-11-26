@@ -62,12 +62,6 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_ct_info_addr_note', 'label' => 'Address note', 'name' => 'info_addr_note', 'type' => 'textarea', 'rows' => 2],
       ['key' => 'field_hf_ct_info_addr_link', 'label' => 'Address link label', 'name' => 'info_addr_link', 'type' => 'text', 'placeholder' => $d['info']['addr_link']],
       ['key' => 'field_hf_ct_info_lines_h3', 'label' => 'Phone-lines card heading', 'name' => 'info_lines_h3', 'type' => 'text', 'placeholder' => $d['info']['lines_h3']],
-
-      ['key' => 'field_hf_ct_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_ct_fin_eyebrow', 'label' => 'Eyebrow', 'name' => 'final_eyebrow', 'type' => 'text', 'placeholder' => $d['final']['eyebrow']],
-      ['key' => 'field_hf_ct_fin_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text', 'placeholder' => $d['final']['h2']],
-      ['key' => 'field_hf_ct_fin_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 3],
-      ['key' => 'field_hf_ct_fin_clbl', 'label' => 'Phone card label', 'name' => 'final_card_lbl', 'type' => 'text'],
     ],
   ]);
 });

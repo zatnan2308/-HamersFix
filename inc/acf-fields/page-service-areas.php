@@ -72,7 +72,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_sa_com_features', 'label' => 'Features', 'name' => 'com_features', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add feature', 'sub_fields' => [
         ['key' => 'field_hf_sa_com_feat', 'label' => 'Feature', 'name' => 'text', 'type' => 'text'],
       ]],
-      ['key' => 'field_hf_sa_com_stats', 'label' => 'Stats', 'name' => 'com_stats', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add stat', 'sub_fields' => [
+      ['key' => 'field_hf_sa_com_stats', 'label' => 'Stats', 'name' => 'sa_com_stats', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add stat', 'sub_fields' => [
         ['key' => 'field_hf_sa_com_k', 'label' => 'Label', 'name' => 'k', 'type' => 'text'],
         ['key' => 'field_hf_sa_com_v', 'label' => 'Value', 'name' => 'v', 'type' => 'text'],
         ['key' => 'field_hf_sa_com_sfx', 'label' => 'Suffix', 'name' => 'suffix', 'type' => 'text'],
@@ -83,14 +83,6 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_sa_faq', 'label' => 'Questions', 'name' => 'faq', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add question', 'sub_fields' => [
         ['key' => 'field_hf_sa_faq_q', 'label' => 'Question', 'name' => 'q', 'type' => 'text'],
         ['key' => 'field_hf_sa_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
-      ]],
-
-      ['key' => 'field_hf_sa_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_sa_final_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text'],
-      ['key' => 'field_hf_sa_final_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_sa_signals', 'label' => 'Signals', 'name' => 'final_signals', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add signal', 'sub_fields' => [
-        ['key' => 'field_hf_sa_sig_b', 'label' => 'Bold', 'name' => 'b', 'type' => 'text'],
-        ['key' => 'field_hf_sa_sig_sub', 'label' => 'Sub', 'name' => 'sub', 'type' => 'text'],
       ]],
     ],
   ]);

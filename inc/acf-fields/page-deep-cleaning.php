@@ -96,15 +96,6 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_dc_faq_q', 'label' => 'Question', 'name' => 'q', 'type' => 'text'],
         ['key' => 'field_hf_dc_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
       ]],
-
-      ['key' => 'field_hf_dc_tab_final', 'label' => 'Final CTA', 'type' => 'tab'],
-      ['key' => 'field_hf_dc_final_eyebrow', 'label' => 'Eyebrow', 'name' => 'final_eyebrow', 'type' => 'text', 'placeholder' => $d['final']['eyebrow']],
-      ['key' => 'field_hf_dc_final_h2', 'label' => 'Heading', 'name' => 'final_h2', 'type' => 'text', 'placeholder' => $d['final']['h2']],
-      ['key' => 'field_hf_dc_final_intro', 'label' => 'Intro', 'name' => 'final_intro', 'type' => 'textarea', 'rows' => 3],
-      ['key' => 'field_hf_dc_final_signals', 'label' => 'Signals', 'name' => 'final_signals', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add signal', 'sub_fields' => [
-        ['key' => 'field_hf_dc_sig_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text'],
-        ['key' => 'field_hf_dc_sig_sub', 'label' => 'Sub', 'name' => 'sub', 'type' => 'text'],
-      ]],
     ],
   ]);
 });

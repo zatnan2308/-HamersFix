@@ -92,7 +92,7 @@ foreach (hf_get_hours() as $hr) {
         echo esc_html(hf_opt('address_city_state_zip', $d['contact']['address_city_state_zip']));
         ?><br><br>
         <b><?php esc_html_e('Hours:', 'hamersfix'); ?></b> <?php echo esc_html(implode(' · ', $hf_hours_parts)); ?><br>
-        <b><?php esc_html_e('Phone:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($hf_phone_l); ?>"><?php echo esc_html($hf_phone_d); ?></a><br>
+        <b><?php esc_html_e('Phone:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($hf_phone_l); ?>" data-call-tracking="footer"><?php echo esc_html($hf_phone_d); ?></a><br>
         <b><?php esc_html_e('License:', 'hamersfix'); ?></b> <?php echo esc_html(hf_license_text()); ?>
       </p>
     </div>

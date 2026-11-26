@@ -79,6 +79,8 @@ add_action('acf/init', function () {
       ]],
       ['key' => 'field_hf_mega_promo_title', 'label' => 'Mega promo title', 'name' => 'mega_promo_title', 'type' => 'text', 'default_value' => "Not sure what's broken?"],
       ['key' => 'field_hf_mega_promo_text',  'label' => 'Mega promo text', 'name' => 'mega_promo_text', 'type' => 'textarea', 'rows' => 2, 'default_value' => "Call our dispatcher. We'll triage your appliance and quote a flat-rate diagnostic in under 60 seconds."],
+      ['key' => 'field_hf_maint_promo_title', 'label' => 'Maintenance mega — promo title', 'name' => 'maint_promo_title', 'type' => 'text', 'default_value' => 'Fridge + oven combo'],
+      ['key' => 'field_hf_maint_promo_text',  'label' => 'Maintenance mega — promo text', 'name' => 'maint_promo_text', 'type' => 'textarea', 'rows' => 2, 'default_value' => 'Book both deep cleans on one visit and save time and money.'],
 
       /* ---- Offers (discount / diagnostic / warranty) ---- */
       ['key' => 'field_hf_tab_offers', 'label' => 'Offers', 'type' => 'tab'],
@@ -120,6 +122,19 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_rating_enabled', 'label' => 'Enable aggregateRating', 'name' => 'rating_enabled', 'type' => 'true_false', 'ui' => 1, 'instructions' => 'Only enable with REAL, verifiable numbers.'],
       ['key' => 'field_hf_rating_value', 'label' => 'Rating value', 'name' => 'rating_value', 'type' => 'text', 'conditional_logic' => [[['field' => 'field_hf_rating_enabled', 'operator' => '==', 'value' => '1']]]],
       ['key' => 'field_hf_rating_count', 'label' => 'Rating count', 'name' => 'rating_count', 'type' => 'text', 'conditional_logic' => [[['field' => 'field_hf_rating_enabled', 'operator' => '==', 'value' => '1']]]],
+
+      /* ---- Google rating badge + "Request service" block ---- */
+      ['key' => 'field_hf_tab_leadform', 'label' => 'Google rating & Request form', 'type' => 'tab'],
+      ['key' => 'field_hf_grating_msg', 'label' => 'Google rating badge', 'name' => '', 'type' => 'message', 'message' => 'The small Google badge in the hero of every landing page. It is hidden until BOTH the rating and the review count are filled. Copy the numbers from your Google Business Profile — never estimate them. The link uses “Google reviews URL” from the Contact / NAP tab.'],
+      ['key' => 'field_hf_grating',       'label' => 'Google rating', 'name' => 'google_rating', 'type' => 'number', 'min' => 1, 'max' => 5, 'step' => 0.1, 'placeholder' => 'e.g. 4.9', 'wrapper' => ['width' => '50']],
+      ['key' => 'field_hf_grating_count', 'label' => 'Google review count', 'name' => 'google_review_count', 'type' => 'number', 'min' => 1, 'step' => 1, 'placeholder' => 'e.g. 128', 'wrapper' => ['width' => '50']],
+      ['key' => 'field_hf_req_eyebrow',   'label' => 'Request block — eyebrow', 'name' => 'request_eyebrow', 'type' => 'text', 'default_value' => $d['request']['eyebrow']],
+      ['key' => 'field_hf_req_h2',        'label' => 'Request block — heading', 'name' => 'request_h2', 'type' => 'text', 'default_value' => $d['request']['h2']],
+      ['key' => 'field_hf_req_intro',     'label' => 'Request block — intro', 'name' => 'request_intro', 'type' => 'textarea', 'rows' => 2, 'default_value' => $d['request']['intro']],
+      ['key' => 'field_hf_req_form_title','label' => 'Hero form — title', 'name' => 'request_form_title', 'type' => 'text', 'default_value' => $d['request']['form_title']],
+      ['key' => 'field_hf_req_form_sub',  'label' => 'Hero form — subtitle', 'name' => 'request_form_sub', 'type' => 'text', 'default_value' => $d['request']['form_sub']],
+      ['key' => 'field_hf_req_band_title','label' => 'Bottom band — title', 'name' => 'request_band_title', 'type' => 'text', 'default_value' => $d['request']['band_title'], 'instructions' => 'Orange band under the request block. Leave empty to hide the band.'],
+      ['key' => 'field_hf_req_band_text', 'label' => 'Bottom band — text', 'name' => 'request_band_text', 'type' => 'text', 'default_value' => $d['request']['band_text']],
     ],
   ]);
 });

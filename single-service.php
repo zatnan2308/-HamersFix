@@ -42,7 +42,8 @@ while (have_posts()) :
   <nav class="crumbs" aria-label="<?php esc_attr_e('Breadcrumb', 'hamersfix'); ?>">
     <a href="<?php echo esc_url(home_url('/')); ?>"><?php esc_html_e('Home', 'hamersfix'); ?></a>
     <span>›</span>
-    <a href="#"><?php esc_html_e('Residential', 'hamersfix'); ?></a>
+    <?php $hf_landing = hf_page_url('appliance-repair-services', ''); ?>
+    <?php if ($hf_landing) : ?><a href="<?php echo esc_url($hf_landing); ?>"><?php esc_html_e('Residential', 'hamersfix'); ?></a><?php else : ?><span class="crumbs__txt"><?php esc_html_e('Residential', 'hamersfix'); ?></span><?php endif; ?>
     <span>›</span>
     <b><?php echo esc_html($title); ?></b>
   </nav>
@@ -50,7 +51,7 @@ while (have_posts()) :
   <?php
   /* ── 1 · HERO ─────────────────────────────────────────────── */
   $hero_img = hf_svc('hero_image', '', $pid);
-  $hero_alt = hf_svc('hero_image_alt', $sd['hero']['image_alt'], $pid);
+  $hero_alt = hf_svc('hero_image_alt', ($is_ref ? $sd['hero']['image_alt'] : sprintf(__('%s technician at work in Northeast Georgia', 'hamersfix'), $title)), $pid);
   $hero_url = '';
   if (is_array($hero_img) && !empty($hero_img['url'])) {
     $hero_url = $hero_img['url'];
@@ -60,7 +61,11 @@ while (have_posts()) :
   } elseif (is_string($hero_img) && $hero_img) {
     $hero_url = $hero_img;
   }
-  if (!$hero_url && has_post_thumbnail($pid)) $hero_url = get_the_post_thumbnail_url($pid, 'hf-hero');
+  if (!$hero_url && has_post_thumbnail($pid)) {
+    $hero_url = get_the_post_thumbnail_url($pid, 'hf-hero');
+    $hf_thumb_alt = trim((string) get_post_meta(get_post_thumbnail_id($pid), '_wp_attachment_image_alt', true));
+    if ($hf_thumb_alt !== '') $hero_alt = $hf_thumb_alt;
+  }
   if (!$hero_url && $is_ref) $hero_url = $sd['hero']['image'];
 
   $hero_eyebrow = hf_svc('hero_eyebrow', $sd['hero']['eyebrow'], $pid);
@@ -75,13 +80,16 @@ while (have_posts()) :
         <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html($hero_eyebrow); ?></span>
         <h1 id="svc-h"><?php echo esc_html($hero_h1); ?></h1>
         <?php if ($hero_lede) : ?><p class="lede"><?php echo esc_html($hero_lede); ?></p><?php endif; ?>
+        <?php echo hf_google_badge('hero'); /* escaped inside */ ?>
 
         <div class="ctas">
           <a class="btn btn--cta btn--lg" href="tel:<?php echo esc_attr($phone_l); ?>" data-call-tracking="svc-hero">
             <?php echo $phone_svg; ?>
             <?php echo esc_html($call); ?>
           </a>
-          <a class="btn btn--ghost btn--lg" href="<?php echo esc_url($booking); ?>"><?php esc_html_e('Book online →', 'hamersfix'); ?></a>
+          <?php if (hf_booking_is_external()) : ?>
+            <a class="btn btn--ghost btn--lg" href="<?php echo esc_url($booking); ?>" target="_blank" rel="noopener"><?php esc_html_e('Book online →', 'hamersfix'); ?></a>
+          <?php endif; ?>
         </div>
 
         <?php
@@ -117,16 +125,16 @@ while (have_posts()) :
         <?php endif; ?>
       </div>
 
-      <figure class="fridge-illus">
-        <?php if ($hero_url) : ?>
-          <img src="<?php echo esc_url($hero_url); ?>" alt="<?php echo esc_attr($hero_alt); ?>" class="hf-cover" loading="eager" fetchpriority="high" width="1100" height="880">
-          <span class="badge" style="position:absolute;left:20px;top:20px;z-index:2"><?php echo esc_html(hf_svc('hero_badge_text', $sd['hero']['badge_text'], $pid)); ?></span>
-          <div class="tag" style="left:auto;right:24px;bottom:24px;top:auto;z-index:2">
-            <small><?php echo esc_html($sd['hero']['tag_small']); ?></small>
-            <?php echo esc_html(hf_svc('hero_tag_text', $sd['hero']['tag_text'], $pid)); ?>
-          </div>
-        <?php endif; ?>
-      </figure>
+      <?php
+      // Right column: hero photo strip + "Request service" form card.
+      $hf_media = $hero_url
+        ? '<img src="' . esc_url($hero_url) . '" alt="' . esc_attr($hero_alt) . '" loading="eager" fetchpriority="high" width="1100" height="880">'
+        : '';
+      $hf_chips = $hero_url
+        ? '<span class="lf-hero__chip">' . esc_html(hf_svc('hero_badge_text', $sd['hero']['badge_text'], $pid)) . '</span>'
+        : '';
+      hf_lead_hero_panel($hf_media, hf_current_service_slug(), $hf_chips);
+      ?>
     </div>
   </section>
 
@@ -147,7 +155,7 @@ while (have_posts()) :
         <?php if (!empty($prob_rows)) : ?>
           <div class="prob-grid">
             <?php foreach ($prob_rows as $p) : ?>
-              <a class="prob" href="#book">
+              <a class="prob" href="#request">
                 <div class="prob__ic"><?php echo hf_icon(isset($p['icon']) ? $p['icon'] : ''); ?></div>
                 <h3><?php echo esc_html(isset($p['title']) ? $p['title'] : ''); ?></h3>
                 <p><?php echo esc_html(isset($p['desc']) ? $p['desc'] : ''); ?></p>
@@ -185,7 +193,7 @@ while (have_posts()) :
               <div class="type-card">
                 <div class="type-card__art">
                   <?php if (!empty($t['tag'])) : ?><span class="tag"><?php echo esc_html($t['tag']); ?></span><?php endif; ?>
-                  <?php echo isset($t['art']) ? $t['art'] : ''; /* trusted SVG markup */ ?>
+                  <?php echo hf_kses_svg(isset($t['art']) ? $t['art'] : ''); /* SVG-only allowlist */ ?>
                 </div>
                 <div class="type-card__bd">
                   <?php if (!empty($t['meta'])) : ?><div class="meta"><?php echo esc_html($t['meta']); ?></div><?php endif; ?>
@@ -213,7 +221,7 @@ while (have_posts()) :
         <div class="tier">
           <span class="badge"><?php echo esc_html($sd['brands']['tier1']['badge']); ?></span>
           <h3><?php echo esc_html($sd['brands']['tier1']['title']); ?></h3>
-          <div class="meta"><?php echo esc_html($sd['brands']['tier1']['meta']); ?></div>
+          <div class="meta"><?php echo esc_html($is_ref ? $sd['brands']['tier1']['meta'] : __('Manufacturer-spec parts & procedures', 'hamersfix')); ?></div>
           <div class="brands"><?php foreach ($sd['brands']['tier1']['brands'] as $b) echo '<span>' . esc_html($b) . '</span>'; ?></div>
         </div>
         <div class="tier">
@@ -263,13 +271,13 @@ while (have_posts()) :
   /* ── 6 · REVIEWS ──────────────────────────────────────────── */
   $rev_rows = hf_svc_rows('reviews', [], $pid);
   if (!empty($rev_rows) || $is_ref) :
-    $agg   = $sd['reviews']['agg'];
+    $agg   = $is_ref ? $sd['reviews']['agg'] : hf_reviews_agg(); // fridge counts only on the fridge page
     $items = !empty($rev_rows) ? $rev_rows : $sd['reviews']['items']; ?>
     <section class="s" id="reviews" aria-labelledby="rev-h">
       <div class="s__head">
         <span class="eyebrow"><?php echo esc_html(hf_svc('reviews_eyebrow', $sd['reviews']['eyebrow'], $pid)); ?></span>
         <h2 id="rev-h"><?php echo esc_html(hf_svc('reviews_h2', $sd['reviews']['h2'], $pid)); ?></h2>
-        <p><?php echo esc_html(hf_svc('reviews_intro', $sd['reviews']['intro'], $pid)); ?></p>
+        <p><?php echo esc_html(hf_svc('reviews_intro', ($is_ref ? $sd['reviews']['intro'] : hf_d('home', 'reviews_intro')), $pid)); ?></p>
       </div>
       <div class="s__body">
         <div class="agg">
@@ -323,43 +331,6 @@ while (have_posts()) :
     </section>
   <?php endif; ?>
 
-  <?php /* ── 8 · FINAL CTA ────────────────────────────────────────── */ ?>
-  <section class="final-cta" id="book" aria-labelledby="cta-h">
-    <div class="final-cta__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html($sd['final']['eyebrow']); ?></span>
-        <h2 id="cta-h"><?php echo esc_html($sd['final']['h2']); ?></h2>
-        <p><?php echo esc_html($sd['final']['intro']); ?></p>
-        <div class="signals">
-          <?php foreach ($sd['final']['signals'] as $sig) : ?>
-            <div class="sig">
-              <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-              <div class="tx"><b><?php echo esc_html($sig['title']); ?></b><?php echo esc_html($sig['sub']); ?></div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
-      <div class="phone-card">
-        <div class="lbl"><?php esc_html_e('Call our dispatcher', 'hamersfix'); ?></div>
-        <a class="num" href="tel:<?php echo esc_attr($phone_l); ?>">
-          <svg width="22" height="22" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
-          <div>
-            <div class="digits"><?php echo esc_html($phone_d); ?></div>
-            <div class="sub"><?php esc_html_e('Real person · < 60-second wait', 'hamersfix'); ?></div>
-          </div>
-        </a>
-        <div class="or"><?php esc_html_e('or', 'hamersfix'); ?></div>
-        <a class="book" href="<?php echo esc_url($booking); ?>">
-          <?php esc_html_e('Book online — 60 second flow', 'hamersfix'); ?>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
-        <div class="hours">
-          <span class="dot"></span>
-          <?php echo esc_html(hf_hours_short()); ?>
-        </div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

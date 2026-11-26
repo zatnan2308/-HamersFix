@@ -1,7 +1,7 @@
 <?php if ( ! defined( "ABSPATH" ) ) { exit; } ?>
       <div class="types-grid">
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <span class="tag">Most common</span>
             <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -20,7 +20,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="30" y="14" width="60" height="92" rx="6" fill="#fff" stroke="#0B4F9A" stroke-width="2"/>
@@ -38,7 +38,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="30" y="14" width="60" height="92" rx="6" fill="#fff" stroke="#0B4F9A" stroke-width="2"/>
@@ -58,7 +58,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <span class="tag">Premium</span>
             <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -78,7 +78,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <span class="tag">Factory-authorized</span>
             <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -100,7 +100,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="34" y="20" width="52" height="80" rx="4" fill="#fff" stroke="#0B4F9A" stroke-width="2"/>
@@ -119,7 +119,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="38" y="38" width="44" height="60" rx="4" fill="#fff" stroke="#0B4F9A" stroke-width="2"/>
@@ -137,7 +137,7 @@
           </div>
         </a>
 
-        <a class="type-card" href="#book">
+        <a class="type-card" href="#request">
           <div class="type-card__art">
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="32" y="14" width="56" height="92" rx="6" fill="#0B4F9A" stroke="#0B4F9A" stroke-width="2"/>

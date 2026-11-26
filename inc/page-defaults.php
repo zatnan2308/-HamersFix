@@ -325,6 +325,7 @@ function hf_brands_defaults() {
   $mi = [
     'fridge'     => '<svg viewBox="0 0 32 32" class="ic-stroke"><rect x="7" y="3" width="18" height="26" rx="2"/><line x1="7" y1="13" x2="25" y2="13"/></svg>',
     'washer'     => '<svg viewBox="0 0 32 32" class="ic-stroke"><rect x="6" y="4" width="20" height="24" rx="2"/><circle cx="16" cy="18" r="6"/></svg>',
+    'dryer'      => '<svg viewBox="0 0 32 32" class="ic-stroke"><rect x="6" y="4" width="20" height="24" rx="2"/><circle cx="16" cy="17" r="7"/><circle cx="16" cy="17" r="3"/></svg>',
     'oven'       => '<svg viewBox="0 0 32 32" class="ic-stroke"><rect x="5" y="5" width="22" height="22" rx="2"/><rect x="9" y="10" width="14" height="13" rx="1"/></svg>',
     'dishwasher' => '<svg viewBox="0 0 32 32" class="ic-stroke"><rect x="6" y="5" width="20" height="22" rx="2"/><path d="M10 11h12M10 17h12"/></svg>',
     'cooktop'    => '<svg viewBox="0 0 32 32" class="ic-stroke"><circle cx="10" cy="11" r="3.5"/><circle cx="22" cy="11" r="3.5"/><circle cx="10" cy="22" r="3.5"/><circle cx="22" cy="22" r="3.5"/></svg>',
@@ -332,9 +333,11 @@ function hf_brands_defaults() {
 
   $d = [
     'hero' => [
+      'crumb'   => 'Brands We Service',
       'eyebrow' => 'Factory-authorized · OEM parts only',
       'h1'      => 'Appliance brands <em>homes &amp; businesses</em> rely on.',
       'lede'    => 'We service 25+ residential brands and 14+ commercial equipment makers across Northeast Georgia. Factory-authorized on premium, OEM-certified on mainstream — every repair backed by a 3-month warranty.',
+      'cta_label' => 'Book online →',
       'image'   => 'https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1100&auto=format&fit=crop&q=80',
       'image_alt' => 'Premium kitchen appliances — refrigerator, range, and oven',
       'badge'   => '25+ brands',
@@ -349,7 +352,7 @@ function hf_brands_defaults() {
     'scope' => [
       'eyebrow' => 'Our scope',
       'h2'      => 'Brands we repair',
-      'intro'   => "Every brand we work on is covered by genuine OEM parts, manufacturer procedures, and our 3-month parts &amp; labor warranty. Here's what that scope looks like in practice.",
+      'intro'   => "Every brand we work on is covered by genuine OEM parts, manufacturer procedures, and our 3-month parts & labor warranty. Here's what that scope looks like in practice.",
       'cards'   => [
         ['icon' => $sc['chart'], 'n' => '25', 'sup' => '+', 'l' => 'Residential brands', 'p' => 'From Whirlpool and GE to Bosch and KitchenAid — every major maker sold in U.S. homes.'],
         ['icon' => $sc['star'], 'n' => '7', 'sup' => '', 'l' => 'Factory-authorized', 'p' => 'Direct certification from Sub-Zero, Wolf, Viking, Thermador, Miele, Dacor, and Fisher & Paykel.'],
@@ -415,13 +418,14 @@ function hf_brands_defaults() {
       'hd_appl' => 'Appliance',
       'hd_brands' => 'Brands we repair',
       // Brand chips: lines starting "*" = factory-authorized (★), "+" = "more" link, else normal.
+      // href: a URL, or "service:<slug>" = that `service` post's permalink. Row + chips link there.
       'rows'    => [
         ['icon' => $mi['fridge'], 'nm' => 'Refrigerator', 'ct' => '21 brands', 'href' => 'service:refrigerator-repair', 'brands' => "*Sub-Zero\n*Viking\n*Thermador\n*Miele\n*Dacor\n*Fisher & Paykel\nWhirlpool\nKitchenAid\nGE\nSamsung\nLG\nBosch\nMaytag\nFrigidaire\n+7 more"],
-        ['icon' => $mi['washer'], 'nm' => 'Washer', 'ct' => '13 brands', 'href' => '', 'brands' => "*Miele\nWhirlpool\nMaytag\nGE\nSamsung\nLG\nBosch\nFrigidaire\nElectrolux\nSpeed Queen\nAmana\nKenmore\n+1 more"],
-        ['icon' => $mi['washer'], 'nm' => 'Dryer', 'ct' => '11 brands', 'href' => '', 'brands' => "*Miele\nWhirlpool\nMaytag\nGE\nSamsung\nLG\nBosch\nElectrolux\nFrigidaire\nSpeed Queen\nKenmore"],
-        ['icon' => $mi['dishwasher'], 'nm' => 'Dishwasher', 'ct' => '14 brands', 'href' => '', 'brands' => "*Miele\n*Thermador\n*Fisher & Paykel\nBosch\nKitchenAid\nWhirlpool\nGE\nSamsung\nLG\nMaytag\nFrigidaire\nJennAir\n+2 more"],
-        ['icon' => $mi['oven'], 'nm' => 'Oven / Range', 'ct' => '16 brands', 'href' => '', 'brands' => "*Wolf\n*Viking\n*Thermador\n*Miele\n*Dacor\nKitchenAid\nGE Profile\nWhirlpool\nSamsung\nLG\nBosch\nFrigidaire\n+4 more"],
-        ['icon' => $mi['cooktop'], 'nm' => 'Cooktop', 'ct' => '12 brands', 'href' => '', 'brands' => "*Wolf\n*Thermador\n*Viking\n*Miele\nBosch\nGE\nKitchenAid\nWhirlpool\nSamsung\nJennAir\n+2 more"],
+        ['icon' => $mi['washer'], 'nm' => 'Washer', 'ct' => '13 brands', 'href' => 'service:washer-repair', 'brands' => "*Miele\nWhirlpool\nMaytag\nGE\nSamsung\nLG\nBosch\nFrigidaire\nElectrolux\nSpeed Queen\nAmana\nKenmore\n+1 more"],
+        ['icon' => $mi['dryer'], 'nm' => 'Dryer', 'ct' => '11 brands', 'href' => 'service:dryer-repair', 'brands' => "*Miele\nWhirlpool\nMaytag\nGE\nSamsung\nLG\nBosch\nElectrolux\nFrigidaire\nSpeed Queen\nKenmore"],
+        ['icon' => $mi['dishwasher'], 'nm' => 'Dishwasher', 'ct' => '14 brands', 'href' => 'service:dishwasher-repair', 'brands' => "*Miele\n*Thermador\n*Fisher & Paykel\nBosch\nKitchenAid\nWhirlpool\nGE\nSamsung\nLG\nMaytag\nFrigidaire\nJennAir\n+2 more"],
+        ['icon' => $mi['oven'], 'nm' => 'Oven / Range', 'ct' => '16 brands', 'href' => 'service:oven-repair', 'brands' => "*Wolf\n*Viking\n*Thermador\n*Miele\n*Dacor\nKitchenAid\nGE Profile\nWhirlpool\nSamsung\nLG\nBosch\nFrigidaire\n+4 more"],
+        ['icon' => $mi['cooktop'], 'nm' => 'Cooktop', 'ct' => '12 brands', 'href' => 'service:cooktop-repair', 'brands' => "*Wolf\n*Thermador\n*Viking\n*Miele\nBosch\nGE\nKitchenAid\nWhirlpool\nSamsung\nJennAir\n+2 more"],
       ],
     ],
     'why' => [
@@ -437,6 +441,8 @@ function hf_brands_defaults() {
     'faq' => [
       'eyebrow' => 'FAQ',
       'h2'      => 'Questions before you book?',
+      // {phone} = the linked phone number from Theme Settings.
+      'intro'   => "The brand-specific questions our dispatcher hears most. Don't see yours? Call {phone}.",
       'items'   => [
         ['q' => 'What does "factory-authorized" actually mean?', 'a' => "It means the manufacturer has certified our technicians, audited our procedures, and granted us access to their OEM parts distribution. For Sub-Zero, Wolf, Viking, Thermador, Miele, Dacor, and Fisher & Paykel, we're on the brand's official service-network roster — which protects your warranty."],
         ['q' => 'Do you charge more for premium brands?', 'a' => 'Labor is billed at the same flat-rate regardless of brand. Parts cost more on luxury brands — a Sub-Zero compressor is genuinely more expensive than a Whirlpool — but the labor flat-rate is consistent with what the brand publishes.'],
@@ -448,18 +454,7 @@ function hf_brands_defaults() {
         ['q' => 'Will using your repair void my appliance warranty?', 'a' => "No. Magnuson-Moss Warranty Act protects your right to use independent service without voiding the warranty, as long as parts and procedures are manufacturer-spec — which ours always are. For factory-authorized brands, we're literally the manufacturer's chosen service network."],
       ],
     ],
-    'final' => [
-      'eyebrow' => 'Ready when you are',
-      'h2'      => "Let's get your appliance working again.",
-      'intro'   => "One call, technician at your door today. We're open 7 days a week. Real dispatcher answers — every brand we listed is in our daily rotation.",
-      'card_lbl'=> 'Call our dispatcher',
-      'signals' => [
-        ['b' => 'Factory-authorized', 'sub' => '7 premium brands'],
-        ['b' => '100% OEM parts', 'sub' => 'No aftermarket'],
-        ['b' => '3-month warranty', 'sub' => 'Parts & labor'],
-        ['b' => 'Upfront quote', 'sub' => 'Approved before we start'],
-      ],
-    ],
+    // No 'final' block: the page ends with the global "Request service" block (#request, footer.php).
   ];
   return $d;
 }
@@ -546,10 +541,10 @@ function hf_service_areas_defaults() {
     'cities_intro' => 'Click your city for hyper-local info — local technician profiles, response time, top brands serviced in that ZIP cluster.',
     'regions' => [
       ['pill' => 'Tier 1 · Same-day priority', 'featured' => true, 'pill_cta' => false, 'title' => 'Gwinnett · Core', 'meta' => '6 cities · HQ region',
-       'cities' => ['Bethlehem', 'Braselton', 'Snellville', 'Monroe', 'Grayson', 'Statham', 'Watkinsville', 'Loganville'],
+       'cities' => ['Bethlehem', 'Lawrenceville', 'Dacula', 'Grayson', 'Snellville', 'Auburn'],
        'stats' => [['Avg arrival', '1.8 hr'], ['Same-day rate', '94%'], ['Jobs/month', '410']]],
       ['pill' => 'Tier 1 · Same-day', 'featured' => false, 'pill_cta' => false, 'title' => 'Barrow & Jackson · North', 'meta' => '4 cities · daily routes',
-       'cities' => ['Lawrenceville', 'Winder', 'Statham', 'Braselton', 'Hoschton', 'Auburn'],
+       'cities' => ['Winder', 'Statham', 'Braselton', 'Hoschton'],
        'stats' => [['Avg arrival', '2.4 hr'], ['Same-day rate', '88%'], ['Jobs/month', '295']]],
       ['pill' => 'Tier 2 · By appointment', 'featured' => false, 'pill_cta' => true, 'title' => 'Walton & Oconee · Outer ring', 'meta' => '4 cities · ~25 min from HQ',
        'cities' => ['Monroe', 'Loganville', 'Bogart', 'Watkinsville'],

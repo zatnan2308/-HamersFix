@@ -80,7 +80,10 @@ add_action('wp_head', function () {
 
   echo "\n<!-- HamersFix SEO -->\n";
   if ($desc) echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
-  echo '<link rel="canonical" href="' . esc_url($url) . '">' . "\n";
+  // One canonical only (core's rel_canonical is removed below), and none on
+  // views that are not real pages (404, search, archives) — pointing those at
+  // the homepage would ask Google to fold them into it.
+  if (is_singular() || is_front_page()) echo '<link rel="canonical" href="' . esc_url($url) . '">' . "\n";
 
   echo '<meta property="og:type" content="' . esc_attr($type) . '">' . "\n";
   echo '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";
@@ -94,3 +97,8 @@ add_action('wp_head', function () {
   if ($desc) echo '<meta name="twitter:description" content="' . esc_attr($desc) . '">' . "\n";
   if ($img) echo '<meta name="twitter:image" content="' . esc_url($img) . '">' . "\n";
 }, 1);
+
+/** The theme prints its own canonical — drop core's duplicate (unless an SEO plugin owns the head). */
+add_action('wp', function () {
+  if (!hf_seo_plugin_active()) remove_action('wp_head', 'rel_canonical');
+});

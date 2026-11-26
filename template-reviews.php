@@ -75,20 +75,6 @@ $reviews = hf_pg_rows('reviews', $d['reviews']);
     </div>
   </section>
 
-  <!-- 3 · CTA BAND -->
-  <section class="cta-band" aria-labelledby="cta-h">
-    <div class="cta-band__inner">
-      <div>
-        <span class="eyebrow"><?php echo esc_html(hf_pg('cta_eyebrow', $d['cta']['eyebrow'])); ?></span>
-        <h2 id="cta-h"><?php echo esc_html(hf_pg('cta_h2', $d['cta']['h2'])); ?></h2>
-        <p><?php echo esc_html(hf_pg('cta_intro', $d['cta']['intro'])); ?></p>
-      </div>
-      <div class="actions">
-        <a class="btn btn--cta btn--lg" href="tel:<?php echo esc_attr($phone_l); ?>" style="font-size:18px"><span class="num" style="font-size:22px"><?php echo esc_html($phone_d); ?></span></a>
-        <a class="btn btn--ghost btn--lg" href="<?php echo esc_url($booking); ?>" style="color:#fff;border-color:rgba(255,255,255,.4)"><?php esc_html_e('Book online →', 'hamersfix'); ?></a>
-      </div>
-    </div>
-  </section>
 
 </main>
 

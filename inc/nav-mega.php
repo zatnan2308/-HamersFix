@@ -114,12 +114,12 @@ function hf_render_residential_mega() {
   $services = hf_get_services();
   $all      = hf_page_url('appliance-repair-services', '');
   ob_start(); ?>
-  <div class="mega mega--services" id="mega-services" role="menu">
+  <div class="mega mega--services" id="mega-services">
     <div>
       <p class="mega__title"><?php esc_html_e('Residential appliance repair', 'hamersfix'); ?></p>
       <div class="mega__grid">
         <?php foreach ($services as $s) : ?>
-          <a class="mega__item" href="<?php echo esc_url($s['url']); ?>" role="menuitem">
+          <a class="mega__item" href="<?php echo esc_url($s['url']); ?>">
             <div class="ic"><?php echo hf_icon($s['icon']); /* trusted SVG */ ?></div>
             <div>
               <div class="nm"><?php echo esc_html($s['title']); ?></div>
@@ -129,7 +129,7 @@ function hf_render_residential_mega() {
         <?php endforeach; ?>
       </div>
       <?php if ($all) : ?>
-        <a class="mega__all" href="<?php echo esc_url($all); ?>" role="menuitem"><?php esc_html_e('View all appliance repair services →', 'hamersfix'); ?></a>
+        <a class="mega__all" href="<?php echo esc_url($all); ?>"><?php esc_html_e('View all appliance repair services →', 'hamersfix'); ?></a>
       <?php endif; ?>
     </div>
     <div class="mega__promo">
@@ -140,7 +140,7 @@ function hf_render_residential_mega() {
         <svg width="14" height="14" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
         <?php echo esc_html(hf_phone_display()); ?>
       </a>
-      <div class="meta"><?php echo esc_html(hf_hours_short()); ?></div>
+      <div class="meta"><?php echo hf_hours_short_html(); /* escaped inside */ ?></div>
     </div>
   </div>
   <?php
@@ -155,12 +155,12 @@ function hf_render_maintenance_mega() {
   $items = hf_maintenance_items();
   $combo = hf_page_url('appliance-deep-cleaning', '#');
   ob_start(); ?>
-  <div class="mega mega--maint" id="mega-maint" role="menu">
+  <div class="mega mega--maint" id="mega-maint">
     <div>
       <p class="mega__title"><?php esc_html_e('Cleaning & maintenance', 'hamersfix'); ?></p>
       <div class="mega__grid">
         <?php foreach ($items as $s) : ?>
-          <a class="mega__item" href="<?php echo esc_url($s['url']); ?>" role="menuitem">
+          <a class="mega__item" href="<?php echo esc_url($s['url']); ?>">
             <div class="ic"><?php echo hf_icon($s['icon']); /* trusted SVG */ ?></div>
             <div>
               <div class="nm"><?php echo esc_html($s['title']); ?></div>
@@ -189,9 +189,9 @@ function hf_render_maintenance_mega() {
 function hf_render_about_mega() {
   $items = hf_about_items();
   ob_start(); ?>
-  <div class="mega mega--about" id="mega-about" role="menu">
+  <div class="mega mega--about" id="mega-about">
     <?php foreach ($items as $s) : ?>
-      <a class="mega__item" href="<?php echo esc_url($s['url']); ?>" role="menuitem">
+      <a class="mega__item" href="<?php echo esc_url($s['url']); ?>">
         <div class="ic"><?php echo hf_icon($s['icon']); /* trusted SVG */ ?></div>
         <div>
           <div class="nm"><?php echo esc_html($s['title']); ?></div>

@@ -87,3 +87,8 @@ body.admin-bar .site-hd { top: 32px; }
   padding-left: 24px; font-size: 13.5px;
 }
 
+
+/* ---- Closed drawer: hidden from keyboard & screen readers too ---- */
+/* (transform alone kept ~15 off-screen links in the Tab order.) */
+.drawer { visibility: hidden; transition: transform var(--dur-3) var(--ease-out), visibility 0s linear var(--dur-3); }
+.drawer.is-open { visibility: visible; transition: transform var(--dur-3) var(--ease-out), visibility 0s linear 0s; }

@@ -93,7 +93,9 @@ function hf_diag_combo_label($slug) {
 function hf_diagnostic_lines($slug = '') {
   $price = hf_diag_price();
   $note  = hf_opt('diag_note', hf_d('offers', 'diag_note')); // contains a %s for the price
-  $base  = trim(sprintf($note, $price));
+  // str_replace, not sprintf: an admin typing "50%" (or two %s) in the note
+  // would make sprintf throw on PHP 8 and take down every repair page.
+  $base  = trim(str_replace('%s', (string) $price, (string) $note));
   $combo = '';
   $combo_label = hf_diag_combo_label($slug);
   if ($combo_label) {
@@ -125,10 +127,60 @@ function hf_tel($display) {
   return $digits !== '' ? '+' . $digits : '';
 }
 
-/** External booking URL ('#' when not configured). */
+/**
+ * "Book online" target: the external booking URL when one is configured,
+ * otherwise the on-page "Request service" form (#request, rendered before the
+ * footer on every page) — so no booking button is ever a dead '#' link.
+ */
 function hf_booking_url() {
   $u = hf_opt('booking_url', hf_d('contact', 'booking_url'));
-  return $u ? $u : '#';
+  return ($u && $u !== '#') ? $u : '#request';
+}
+
+/** True when "Book online" points to an external booking service. */
+function hf_booking_is_external() {
+  $u = hf_booking_url();
+  return $u !== '' && $u[0] !== '#';
+}
+
+/* ----------------------------------------------------------------
+ * Google rating badge (Theme Settings → Google rating & Request form)
+ * Hidden until BOTH real numbers are entered — never fabricated.
+ * ---------------------------------------------------------------- */
+function hf_google_rating() {
+  $rating = (float) str_replace(',', '.', (string) hf_opt('google_rating', ''));
+  $count  = (int) preg_replace('/\D+/', '', (string) hf_opt('google_review_count', ''));
+  if ($rating < 1 || $rating > 5 || $count < 1) return null;
+  return ['rating' => $rating, 'count' => $count, 'url' => (string) hf_opt('google_reviews_url', '')];
+}
+
+/** @return string Badge HTML ('' when not configured). */
+function hf_google_badge($context = 'hero') {
+  $g = hf_google_rating();
+  if (!$g) return '';
+  $value = number_format($g['rating'], 1);
+  $pct   = max(0, min(100, $g['rating'] / 5 * 100));
+  $label = sprintf(
+    /* translators: 1: rating, 2: review count */
+    _n('Rated %1$s out of 5 on Google from %2$s review', 'Rated %1$s out of 5 on Google from %2$s reviews', $g['count'], 'hamersfix'),
+    $value,
+    number_format_i18n($g['count'])
+  );
+  $tag   = $g['url'] ? 'a' : 'div';
+  $attrs = $g['url'] ? ' href="' . esc_url($g['url']) . '" target="_blank" rel="noopener"' : '';
+  $g_svg = '<svg class="gbadge__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+
+  return '<' . $tag . ' class="gbadge gbadge--' . esc_attr($context) . '"' . $attrs . ' aria-label="' . esc_attr($label) . '">'
+    . $g_svg
+    . '<span class="gbadge__score">' . esc_html($value) . '</span>'
+    . '<span class="gbadge__stars" aria-hidden="true"><span class="gbadge__stars-on" style="width:' . esc_attr($pct) . '%">★★★★★</span>★★★★★</span>'
+    . '<span class="gbadge__count">' . esc_html(sprintf(_n('%s Google review', '%s Google reviews', $g['count'], 'hamersfix'), number_format_i18n($g['count']))) . '</span>'
+    . '</' . $tag . '>';
+}
+
+/** Theme Settings copy for the Request form / block, with design defaults. */
+function hf_request_copy($key) {
+  return hf_opt('request_' . $key, hf_d('request', $key));
 }
 
 /* ----------------------------------------------------------------
@@ -171,10 +223,39 @@ function hf_kses_inline($html) {
 /* ----------------------------------------------------------------
  * Icons
  * ---------------------------------------------------------------- */
+
+/**
+ * Icon/illustration markup typed into an admin field → SVG shapes only.
+ * Strips <script>, event handlers, <foreignObject>, links etc., so an editor
+ * without unfiltered_html can't store XSS through an "icon" textarea.
+ */
+function hf_kses_svg($markup) {
+  static $allowed = null;
+  if ($allowed === null) {
+    $attrs = array_fill_keys([
+      'xmlns', 'class', 'id', 'width', 'height', 'viewbox', 'preserveaspectratio', 'role', 'aria-hidden', 'aria-label', 'focusable',
+      'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray',
+      'stroke-dashoffset', 'stroke-opacity', 'stroke-miterlimit', 'opacity', 'transform', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
+      'cx', 'cy', 'r', 'rx', 'ry', 'points', 'offset', 'stop-color', 'stop-opacity', 'gradientunits', 'gradienttransform',
+      'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline', 'letter-spacing',
+    ], true);
+    $allowed = array_fill_keys([
+      'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'title',
+      'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask',
+    ], $attrs);
+  }
+  $out = wp_kses((string) $markup, $allowed);
+  // kses lowercases attribute names; SVG needs these camel-cased.
+  return str_replace(
+    [' viewbox=', ' preserveaspectratio=', ' gradientunits=', ' gradienttransform=', '<lineargradient', '</lineargradient>', '<radialgradient', '</radialgradient>', '<clippath', '</clippath>'],
+    [' viewBox=', ' preserveAspectRatio=', ' gradientUnits=', ' gradientTransform=', '<linearGradient', '</linearGradient>', '<radialGradient', '</radialGradient>', '<clipPath', '</clipPath>'],
+    $out
+  );
+}
 /** Return inline SVG for a known appliance slug, or pass through custom SVG. */
 function hf_icon($slug) {
   if (!$slug) return '';
-  if (strpos((string) $slug, '<svg') !== false) return $slug; // custom markup field
+  if (strpos((string) $slug, '<svg') !== false) return hf_kses_svg($slug); // custom markup field
   $icons = hf_defaults()['icons'];
   return isset($icons[$slug]) ? $icons[$slug] : '';
 }
@@ -219,13 +300,18 @@ function hf_get_flat_service_zips() {
 }
 
 function hf_count_cities() {
+  $override = (int) hf_opt('stat_cities', 0); // Theme Settings → Service Area: "Stat: cities"
+  if ($override > 0) return $override;
   $c = 0;
   foreach (hf_get_service_zips() as $row) {
     if (trim((string) $row['city']) !== '') $c++;
   }
   return $c;
 }
-function hf_count_zips() { return count(hf_get_flat_service_zips()); }
+function hf_count_zips() {
+  $override = (int) hf_opt('stat_zips', 0); // Theme Settings → Service Area: "Stat: ZIPs"
+  return $override > 0 ? $override : count(hf_get_flat_service_zips());
+}
 
 /** Computed ZIP-checker hint (uses city count when the field is empty). */
 function hf_zip_hint() {
@@ -249,9 +335,67 @@ function hf_get_hours() {
   return hf_defaults()['hours'];
 }
 
-/** Short hours string for the topline (editable; dynamic "open now" is a future enhancement). */
+/**
+ * Short hours string ("Open today · 7 AM – 9 PM"). This is the server-side
+ * fallback: pages are page-cached for days, so assets/js/lead-form.js rewrites
+ * every [data-hf-hours="today"] element in the visitor's browser with TODAY's
+ * hours from the Hours rows (Sat/Sun differ from weekdays).
+ */
 function hf_hours_short() {
   return hf_opt('hours_short', hf_defaults()['hours_short']);
+}
+
+/** <span> carrying the hours text, marked for the client-side "today" update. */
+function hf_hours_short_html() {
+  return '<span data-hf-hours="today">' . esc_html(hf_hours_short()) . '</span>';
+}
+
+/**
+ * Hours rows normalised for JS: [{days:[0-6], open:'7 AM', close:'9 PM'}]
+ * (0 = Sunday). Day ranges like "Monday – Friday" expand to every day between.
+ */
+function hf_hours_for_js() {
+  $out = [];
+  foreach (hf_get_hours() as $row) {
+    $days = hf_hours_parse_days(isset($row["label"]) ? $row["label"] : "");
+    if (!$days) continue;
+    $out[] = [
+      "days"   => $days,
+      "open"   => isset($row["open"]) ? (string) $row["open"] : "",
+      "close"  => isset($row["close"]) ? (string) $row["close"] : "",
+      "closed" => !empty($row["closed"]),
+    ];
+  }
+  return $out;
+}
+
+/**
+ * Day indexes (0 = Sunday) named by an hours label: "Monday – Friday",
+ * "Mon–Fri", "Saturday & Sunday", "Sat – Sun" (wraps), "Daily".
+ * @return int[] empty when the label names no day.
+ */
+function hf_hours_parse_days($label) {
+  $order = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  $label = strtolower((string) $label);
+  if (preg_match("/daily|every ?day|7 days/", $label)) return range(0, 6);
+  // Day names (full or 3-letter) in the order they appear.
+  $found = [];
+  foreach ($order as $i => $name) {
+    if (preg_match("/\b" . substr($name, 0, 3) . "[a-z]*\b/", $label, $m, PREG_OFFSET_CAPTURE)) $found[$m[0][1]] = $i;
+  }
+  if (!$found) return [];
+  ksort($found);
+  $found = array_values($found);
+  if (count($found) >= 2 && preg_match("/[–—-]|\bto\b|through/u", $label)) {
+    $days = [];
+    $last = end($found);
+    for ($d = $found[0], $n = 0; $n < 7; $d = ($d + 1) % 7, $n++) {
+      $days[] = $d;
+      if ($d === $last) break;
+    }
+    return $days;
+  }
+  return $found; // a list such as "Saturday, Sunday"
 }
 
 /* ----------------------------------------------------------------

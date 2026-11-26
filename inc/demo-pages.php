@@ -19,9 +19,13 @@ if (!defined('ABSPATH')) exit;
 
 /** Resolve a section page by its template, falling back to its slug. */
 function hf_demo_page_id($template, $slug) {
+  // The published page with the canonical slug wins (a duplicated draft using
+  // the same template must never receive the demo copy instead).
+  $p = get_page_by_path($slug);
+  if ($p && $p->post_status === 'publish') return (int) $p->ID;
   $q = get_posts([
     'post_type'   => 'page',
-    'post_status' => 'any',
+    'post_status' => 'publish',
     'numberposts' => 1,
     'fields'      => 'ids',
     'meta_key'    => '_wp_page_template',
@@ -116,10 +120,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('faq_intro',   $d['faq']['intro'],   $pid, $overwrite, $count);
     hf_demo_set('faq', hf_demo_map($d['faq']['items'], ['q', 'a']), $pid, $overwrite, $count);
 
-    hf_demo_set('final_eyebrow',  $d['final']['eyebrow'],  $pid, $overwrite, $count);
-    hf_demo_set('final_h2',       $d['final']['h2'],       $pid, $overwrite, $count);
-    hf_demo_set('final_intro',    $d['final']['intro'],    $pid, $overwrite, $count);
-    hf_demo_set('final_card_lbl', $d['final']['card_lbl'], $pid, $overwrite, $count);
   }
 
   /* ===== About ===== */
@@ -190,10 +190,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('friendly_stamp_role', $d['friendly']['stamp_role'], $pid, $overwrite, $count);
     hf_demo_set('friendly_items', hf_demo_rows($d['friendly']['items'], 'text'), $pid, $overwrite, $count);
 
-    hf_demo_set('final_eyebrow',  $d['final']['eyebrow'],  $pid, $overwrite, $count);
-    hf_demo_set('final_h2',       $d['final']['h2'],       $pid, $overwrite, $count);
-    hf_demo_set('final_intro',    $d['final']['intro'],    $pid, $overwrite, $count);
-    hf_demo_set('final_card_lbl', $d['final']['card_lbl'], $pid, $overwrite, $count);
   }
 
   /* ===== Brands ===== */
@@ -201,9 +197,11 @@ function hf_demo_apply_pages($overwrite, &$count) {
   if ($pid) {
     $d = hf_brands_defaults();
     $h = $d['hero'];
+    hf_demo_set('crumb_label',      $h['crumb'],       $pid, $overwrite, $count);
     hf_demo_set('hero_eyebrow',     $h['eyebrow'],     $pid, $overwrite, $count);
     hf_demo_set('hero_h1',          $h['h1'],          $pid, $overwrite, $count);
     hf_demo_set('hero_lede',        $h['lede'],        $pid, $overwrite, $count);
+    hf_demo_set('hero_cta_label',   $h['cta_label'],   $pid, $overwrite, $count);
     hf_demo_set('hero_image_alt',   $h['image_alt'],   $pid, $overwrite, $count);
     hf_demo_set('hero_badge',       $h['badge'],       $pid, $overwrite, $count);
     hf_demo_set('hero_overlay_lbl', $h['overlay_lbl'], $pid, $overwrite, $count);
@@ -231,7 +229,8 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('com_promo_eyebrow', $d['com']['promo_eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('com_promo_h3',      $d['com']['promo_h3'],      $pid, $overwrite, $count);
     hf_demo_set('com_promo_p',       $d['com']['promo_p'],       $pid, $overwrite, $count);
-    hf_demo_set('com_promo_list', hf_demo_rows($d['com']['promo_list'], 'text'), $pid, $overwrite, $count);
+    // com_promo_list is a TEXTAREA (one per line), not a repeater — write a newline string.
+    hf_demo_set('com_promo_list', hf_demo_lines($d['com']['promo_list']), $pid, $overwrite, $count);
     hf_demo_set('com_promo_cta',     $d['com']['promo_cta'],     $pid, $overwrite, $count);
     hf_demo_set('com_brands_h3',     $d['com']['brands_h3'],     $pid, $overwrite, $count);
     hf_demo_set('com_brands_meta',   $d['com']['brands_meta'],   $pid, $overwrite, $count);
@@ -242,7 +241,9 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('matrix_eyebrow', $d['matrix']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('matrix_h2',      $d['matrix']['h2'],      $pid, $overwrite, $count);
     hf_demo_set('matrix_intro',   $d['matrix']['intro'],   $pid, $overwrite, $count);
-    hf_demo_set('matrix_rows', hf_demo_map($d['matrix']['rows'], ['icon', 'nm', 'ct', 'brands']), $pid, $overwrite, $count);
+    hf_demo_set('matrix_hd_appl',   $d['matrix']['hd_appl'],   $pid, $overwrite, $count);
+    hf_demo_set('matrix_hd_brands', $d['matrix']['hd_brands'], $pid, $overwrite, $count);
+    hf_demo_set('matrix_rows', hf_demo_map($d['matrix']['rows'], ['icon', 'nm', 'ct', 'href', 'brands']), $pid, $overwrite, $count);
 
     hf_demo_set('why_eyebrow', $d['why']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('why_h2',      $d['why']['h2'],      $pid, $overwrite, $count);
@@ -257,13 +258,9 @@ function hf_demo_apply_pages($overwrite, &$count) {
 
     hf_demo_set('faq_eyebrow', $d['faq']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('faq_h2',      $d['faq']['h2'],      $pid, $overwrite, $count);
+    hf_demo_set('faq_intro',   $d['faq']['intro'],   $pid, $overwrite, $count);
     hf_demo_set('faq', hf_demo_map($d['faq']['items'], ['q', 'a']), $pid, $overwrite, $count);
-
-    hf_demo_set('final_eyebrow',  $d['final']['eyebrow'],  $pid, $overwrite, $count);
-    hf_demo_set('final_h2',       $d['final']['h2'],       $pid, $overwrite, $count);
-    hf_demo_set('final_intro',    $d['final']['intro'],    $pid, $overwrite, $count);
-    hf_demo_set('final_card_lbl', $d['final']['card_lbl'], $pid, $overwrite, $count);
-    hf_demo_set('final_signals', hf_demo_map($d['final']['signals'], ['b', 'sub']), $pid, $overwrite, $count);
+    // No final_* fields: Brands ends with the global "Request service" block.
   }
 
   /* ===== Contact ===== */
@@ -290,10 +287,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('info_addr_link',  $i['addr_link'],  $pid, $overwrite, $count);
     hf_demo_set('info_lines_h3',   $i['lines_h3'],   $pid, $overwrite, $count);
 
-    hf_demo_set('final_eyebrow',  $d['final']['eyebrow'],  $pid, $overwrite, $count);
-    hf_demo_set('final_h2',       $d['final']['h2'],       $pid, $overwrite, $count);
-    hf_demo_set('final_intro',    $d['final']['intro'],    $pid, $overwrite, $count);
-    hf_demo_set('final_card_lbl', $d['final']['card_lbl'], $pid, $overwrite, $count);
   }
 
   /* ===== Appliance Repair Services (landing) ===== */
@@ -311,9 +304,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('steps_h2',      $d['steps']['h2'],      $pid, $overwrite, $count);
     hf_demo_set('steps_intro',   $d['steps']['intro'],   $pid, $overwrite, $count);
     hf_demo_set('steps', hf_demo_map(hf_defaults()['steps'], ['num', 'title', 'desc', 'time']), $pid, $overwrite, $count);
-    hf_demo_set('cta_eyebrow', $d['cta']['eyebrow'], $pid, $overwrite, $count);
-    hf_demo_set('cta_h2',      $d['cta']['h2'],      $pid, $overwrite, $count);
-    hf_demo_set('cta_intro',   $d['cta']['intro'],   $pid, $overwrite, $count);
   }
 
   /* ===== Reviews ===== */
@@ -327,9 +317,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('review_title',   $d['agg']['title'], $pid, $overwrite, $count);
     hf_demo_set('review_sources', hf_demo_map($d['agg']['sources'], ['name', 'value']), $pid, $overwrite, $count);
     hf_demo_set('reviews', hf_demo_map($d['reviews'], ['initials', 'source', 'text', 'name', 'meta']), $pid, $overwrite, $count);
-    hf_demo_set('cta_eyebrow', $d['cta']['eyebrow'], $pid, $overwrite, $count);
-    hf_demo_set('cta_h2',      $d['cta']['h2'],      $pid, $overwrite, $count);
-    hf_demo_set('cta_intro',   $d['cta']['intro'],   $pid, $overwrite, $count);
   }
 
   /* ===== Service Areas ===== */
@@ -367,14 +354,11 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('com_h2',       $d['com_h2'],    $pid, $overwrite, $count);
     hf_demo_set('com_intro',    $d['com_intro'], $pid, $overwrite, $count);
     hf_demo_set('com_features', hf_demo_rows($d['com_features'], 'text'), $pid, $overwrite, $count);
-    hf_demo_set('com_stats', hf_demo_map(array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $d['com_stats']), ['k', 'v', 'suffix']), $pid, $overwrite, $count);
+    hf_demo_set('sa_com_stats', hf_demo_map(array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $d['com_stats']), ['k', 'v', 'suffix']), $pid, $overwrite, $count);
 
     hf_demo_set('faq_h2', $d['faq_h2'], $pid, $overwrite, $count);
     hf_demo_set('faq', hf_demo_map($d['faq'], ['q', 'a']), $pid, $overwrite, $count);
 
-    hf_demo_set('final_h2',    $d['final_h2'],    $pid, $overwrite, $count);
-    hf_demo_set('final_intro', $d['final_intro'], $pid, $overwrite, $count);
-    hf_demo_set('final_signals', hf_demo_map($d['final_signals'], ['b', 'sub']), $pid, $overwrite, $count);
   }
 
   /* ===== Appliance Deep Cleaning ===== */
@@ -432,11 +416,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('faq_h2',      $fq['h2'],      $pid, $overwrite, $count);
     hf_demo_set('faq', hf_demo_map($fq['items'], ['q', 'a']), $pid, $overwrite, $count);
 
-    $fn = $d['final'];
-    hf_demo_set('final_eyebrow', $fn['eyebrow'], $pid, $overwrite, $count);
-    hf_demo_set('final_h2',      $fn['h2'],      $pid, $overwrite, $count);
-    hf_demo_set('final_intro',   $fn['intro'],   $pid, $overwrite, $count);
-    hf_demo_set('final_signals', hf_demo_map($fn['signals'], ['title', 'sub']), $pid, $overwrite, $count);
   }
 
   /* ===== Air Vent Cleaning ===== */
@@ -492,11 +471,6 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('price_note',       $p['note'],       $pid, $overwrite, $count);
     hf_demo_set('price_cta',        $p['cta'],        $pid, $overwrite, $count);
 
-    $fn = $d['final'];
-    hf_demo_set('final_eyebrow', $fn['eyebrow'], $pid, $overwrite, $count);
-    hf_demo_set('final_h2',      $fn['h2'],      $pid, $overwrite, $count);
-    hf_demo_set('final_intro',   $fn['intro'],   $pid, $overwrite, $count);
-    hf_demo_set('final_signals', hf_demo_map($fn['signals'], ['title', 'sub']), $pid, $overwrite, $count);
   }
 
   /* ===== Per-page SEO (title + description) ===== */

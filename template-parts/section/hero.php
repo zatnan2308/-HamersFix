@@ -33,13 +33,16 @@ if (!$hf_hero_url) $hf_hero_url = $h['hero_image'];
       <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_home('hero_eyebrow', $h['hero_eyebrow'])); ?></span>
       <h1 id="hero-h"><?php echo hf_kses_inline(hf_home('hero_h1', $h['hero_h1'])); ?></h1>
       <p class="lede"><?php echo esc_html(hf_home('hero_lede', $h['hero_lede'])); ?></p>
+      <?php echo hf_google_badge('hero'); /* escaped inside */ ?>
 
       <div class="hero__ctas">
         <a class="btn btn--cta btn--lg" href="tel:<?php echo esc_attr($hf_phone_l); ?>" data-call-tracking="hero">
           <svg width="18" height="18" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
           <?php echo esc_html($hf_call_label); ?>
         </a>
-        <a class="btn btn--ghost btn--lg" href="<?php echo esc_url($hf_booking); ?>"><?php echo esc_html($hf_book_label); ?></a>
+        <?php if (hf_booking_is_external()) : ?>
+          <a class="btn btn--ghost btn--lg" href="<?php echo esc_url($hf_booking); ?>" target="_blank" rel="noopener"><?php echo esc_html($hf_book_label); ?></a>
+        <?php endif; ?>
       </div>
 
       <?php $hf_discount_long = hf_discount_text_long(); if ($hf_discount_long) : ?>
@@ -58,22 +61,19 @@ if (!$hf_hero_url) $hf_hero_url = $h['hero_image'];
       </ul>
     </div>
 
-    <figure class="hero__photo">
-      <img src="<?php echo esc_url($hf_hero_url); ?>" alt="<?php echo esc_attr($hf_alt); ?>" class="hf-cover" loading="eager" fetchpriority="high" width="1100" height="880">
-
-      <div class="badge-float">
-        <div class="av"><?php echo esc_html(hf_home('hero_tech_initials', $h['hero_tech_initials'])); ?></div>
-        <div>
-          <div class="nm"><?php echo esc_html(hf_home('hero_tech_name', $h['hero_tech_name'])); ?></div>
-          <div class="ml"><?php echo esc_html(hf_home('hero_tech_meta', $h['hero_tech_meta'])); ?></div>
-        </div>
-      </div>
-
-      <div class="ticket">
-        <div class="lbl"><?php echo esc_html(hf_home('hero_slot_label', $h['hero_slot_label'])); ?></div>
-        <div class="val"><?php echo esc_html(hf_home('hero_slot_value', $h['hero_slot_value'])); ?></div>
-        <div class="ok"><?php echo esc_html(hf_home('hero_slot_note', $h['hero_slot_note'])); ?></div>
-      </div>
-    </figure>
+    <?php
+    // Right column: hero photo strip + "Request service" form card.
+    $hf_media = '<img src="' . esc_url($hf_hero_url) . '" alt="' . esc_attr($hf_alt) . '" loading="eager" fetchpriority="high" width="1100" height="880">';
+    $hf_chips = '<div class="lf-hero__tech">'
+      . '<span class="av">' . esc_html(hf_home('hero_tech_initials', $h['hero_tech_initials'])) . '</span>'
+      . '<span><b>' . esc_html(hf_home('hero_tech_name', $h['hero_tech_name'])) . '</b><small>' . esc_html(hf_home('hero_tech_meta', $h['hero_tech_meta'])) . '</small></span>'
+      . '</div>'
+      . '<div class="lf-hero__slot">'
+      . '<small>' . esc_html(hf_home('hero_slot_label', $h['hero_slot_label'])) . '</small>'
+      . '<b>' . esc_html(hf_home('hero_slot_value', $h['hero_slot_value'])) . '</b>'
+      . '<span class="ok">' . esc_html(hf_home('hero_slot_note', $h['hero_slot_note'])) . '</span>'
+      . '</div>';
+    hf_lead_hero_panel($hf_media, '', $hf_chips);
+    ?>
   </div>
 </section>

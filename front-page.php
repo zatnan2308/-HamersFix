@@ -16,7 +16,6 @@ get_header();
   get_template_part('template-parts/section/reviews');
   get_template_part('template-parts/section/commercial');
   get_template_part('template-parts/section/faq');
-  get_template_part('template-parts/section/cta-band');
   ?>
 </main>
 <?php
