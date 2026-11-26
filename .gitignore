@@ -26,3 +26,6 @@ hf_*.js
 hf_*.txt
 
 /design2/
+
+# Playwright MCP screenshots/snapshots (local QA only)
+/.playwright-mcp/

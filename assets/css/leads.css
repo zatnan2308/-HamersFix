@@ -98,7 +98,7 @@ a.gbadge:hover { border-color: var(--line-300); box-shadow: var(--sh-2); }
   display: block; margin: 0 0 6px;
   font: 700 13.5px/1.2 var(--ff-sans); color: var(--ink-900);
 }
-.lf__field .req { color: var(--err-600); }
+.lf__field .lf__req { color: var(--err-600); }
 .lf .input { min-height: 46px; font-size: 15.5px; background: #fff; }
 .lf textarea.input { min-height: 0; resize: vertical; line-height: 1.45; }
 .lf--compact .lf__fields { gap: 12px; }

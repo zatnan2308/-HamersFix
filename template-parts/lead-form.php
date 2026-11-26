@@ -41,26 +41,26 @@ $consent  = (string) hf_leads_settings('consent_text');
   <div class="lf__fields">
     <div class="lf__row lf__row--2">
       <div class="lf__field">
-        <label for="<?php echo esc_attr($uid); ?>-name"><?php esc_html_e('Your name', 'hamersfix'); ?> <span class="req" aria-hidden="true">*</span></label>
+        <label for="<?php echo esc_attr($uid); ?>-name"><?php esc_html_e('Your name', 'hamersfix'); ?> <span class="lf__req" aria-hidden="true">*</span></label>
         <input class="input" id="<?php echo esc_attr($uid); ?>-name" name="name" type="text" autocomplete="name" placeholder="John Smith" required maxlength="120">
         <p class="lf__err" id="<?php echo esc_attr($uid); ?>-name-err" hidden></p>
       </div>
       <div class="lf__field">
-        <label for="<?php echo esc_attr($uid); ?>-phone"><?php esc_html_e('Phone number', 'hamersfix'); ?> <span class="req" aria-hidden="true">*</span></label>
+        <label for="<?php echo esc_attr($uid); ?>-phone"><?php esc_html_e('Phone number', 'hamersfix'); ?> <span class="lf__req" aria-hidden="true">*</span></label>
         <input class="input" id="<?php echo esc_attr($uid); ?>-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(770) 555-0123" required maxlength="20">
         <p class="lf__err" id="<?php echo esc_attr($uid); ?>-phone-err" hidden></p>
       </div>
     </div>
 
     <div class="lf__field">
-      <label for="<?php echo esc_attr($uid); ?>-address"><?php esc_html_e('Address or ZIP code', 'hamersfix'); ?> <span class="req" aria-hidden="true">*</span></label>
+      <label for="<?php echo esc_attr($uid); ?>-address"><?php esc_html_e('Address or ZIP code', 'hamersfix'); ?> <span class="lf__req" aria-hidden="true">*</span></label>
       <input class="input" id="<?php echo esc_attr($uid); ?>-address" name="address" type="text" autocomplete="postal-code" placeholder="<?php esc_attr_e('Enter your address or ZIP code', 'hamersfix'); ?>" required maxlength="255">
       <p class="lf__zip" aria-live="polite" hidden></p>
       <p class="lf__err" id="<?php echo esc_attr($uid); ?>-address-err" hidden></p>
     </div>
 
     <div class="lf__field">
-      <label for="<?php echo esc_attr($uid); ?>-service"><?php esc_html_e('Appliance type', 'hamersfix'); ?> <span class="req" aria-hidden="true">*</span></label>
+      <label for="<?php echo esc_attr($uid); ?>-service"><?php esc_html_e('Appliance type', 'hamersfix'); ?> <span class="lf__req" aria-hidden="true">*</span></label>
       <div class="lf__select">
         <select class="input" id="<?php echo esc_attr($uid); ?>-service" name="service" required>
           <option value=""<?php selected($service, ''); ?> disabled><?php esc_html_e('Select an appliance', 'hamersfix'); ?></option>
@@ -73,7 +73,7 @@ $consent  = (string) hf_leads_settings('consent_text');
     </div>
 
     <div class="lf__field">
-      <label for="<?php echo esc_attr($uid); ?>-message"><?php esc_html_e('Describe the issue', 'hamersfix'); ?> <span class="req" aria-hidden="true">*</span></label>
+      <label for="<?php echo esc_attr($uid); ?>-message"><?php esc_html_e('Describe the issue', 'hamersfix'); ?> <span class="lf__req" aria-hidden="true">*</span></label>
       <textarea class="input" id="<?php echo esc_attr($uid); ?>-message" name="message" rows="<?php echo $a['compact'] ? 2 : 4; ?>" placeholder="<?php esc_attr_e('Please describe the problem with your appliance…', 'hamersfix'); ?>" required maxlength="2000"></textarea>
       <p class="lf__err" id="<?php echo esc_attr($uid); ?>-message-err" hidden></p>
     </div>
