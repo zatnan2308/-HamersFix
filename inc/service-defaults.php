@@ -32,7 +32,7 @@ function hf_service_defaults() {
         ['ic' => 'A+', 'style' => 'green',   'label' => 'BBB Accredited'],
         ['ic' => '✓',  'style' => 'green',   'label' => 'Sub-Zero / Wolf factory-authorized'],
         ['ic' => '★',  'style' => 'default', 'label' => '4.9 · 318 fridge reviews'],
-        ['ic' => '3mo', 'style' => 'default', 'label' => 'Parts & labor warranty'],
+        ['ic' => '✓',  'style' => 'green',   'label' => '3-month parts & labor warranty'],
       ],
     ],
     'problems' => [

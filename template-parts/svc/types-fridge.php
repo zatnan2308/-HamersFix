@@ -43,7 +43,7 @@
             <svg viewBox="0 0 120 120" aria-hidden="true">
               <rect x="30" y="14" width="60" height="92" rx="6" fill="#fff" stroke="#0B4F9A" stroke-width="2"/>
               <line x1="60" y1="14" x2="60" y2="106" stroke="#0B4F9A" stroke-width="2"/>
-              <rect x="30" y="14" width="30" height="92" rx="6 0 0 6" fill="#EEF4FC" stroke="none"/>
+              <rect x="30" y="14" width="30" height="92" fill="#EEF4FC" stroke="none"/>
               <rect x="34" y="36" width="20" height="14" rx="1" fill="#fff" stroke="#0B4F9A" stroke-width="1.5"/>
               <rect x="36" y="40" width="16" height="6" rx="1" fill="#99A2AD"/>
               <rect x="52" y="40" width="4" height="20" rx="1.5" fill="#99A2AD"/>
@@ -89,7 +89,7 @@
               <line x1="14" y1="76" x2="106" y2="76" stroke="#0B4F9A" stroke-width="2"/>
               <rect x="52" y="46" width="4" height="20" rx="1.5" fill="#99A2AD"/>
               <rect x="64" y="46" width="4" height="20" rx="1.5" fill="#99A2AD"/>
-              <rect x="14" y="76" width="92" height="34" rx="0 0 4 4" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="2"/>
+              <rect x="14" y="76" width="92" height="34" fill="#EEF4FC" stroke="#0B4F9A" stroke-width="2"/>
             </svg>
           </div>
           <div class="type-card__bd">
