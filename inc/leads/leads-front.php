@@ -85,6 +85,18 @@ function hf_leads_tag_ids() {
   ];
 }
 
+/**
+ * The gtag('config', …) calls another plugin already prints on this page, or null when none does.
+ * Site Kit loads gtag.js under the "google_gtagjs" handle (queued on wp_enqueue_scripts, i.e.
+ * before wp_head priority 2) with its config calls as inline script. The theme then reuses that
+ * tag and only adds the IDs it does not cover, so no ID is loaded or configured twice.
+ */
+function hf_leads_foreign_gtag() {
+  if (!function_exists('wp_script_is') || !wp_script_is('google_gtagjs', 'enqueued')) return null;
+  $after = wp_scripts()->get_data('google_gtagjs', 'after');
+  return is_array($after) ? implode("\n", array_filter($after, 'is_string')) : (string) $after;
+}
+
 add_action('wp_head', function () {
   if (is_admin() || is_preview()) return;
   $ids = hf_leads_tag_ids();
@@ -94,9 +106,16 @@ add_action('wp_head', function () {
   }
 
   $gtag_ids = array_values(array_filter([$ids['ga4'], $ids['ads']]));
+  $foreign  = hf_leads_foreign_gtag();
+  if ($foreign !== null) {
+    $gtag_ids = array_values(array_filter($gtag_ids, function ($id) use ($foreign) {
+      return !preg_match('/' . preg_quote($id, '/') . '(?![A-Za-z0-9])/i', $foreign);
+    }));
+  }
   if ($gtag_ids) {
     echo "\n<!-- Google tag (gtag.js) -->\n";
-    echo '<script async src="' . esc_url('https://www.googletagmanager.com/gtag/js?id=' . $gtag_ids[0]) . '"></script>' . "\n";
+    // The library itself is loaded once: by the other plugin when it is there, otherwise here.
+    if ($foreign === null) echo '<script async src="' . esc_url('https://www.googletagmanager.com/gtag/js?id=' . $gtag_ids[0]) . '"></script>' . "\n";
     echo "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());";
     foreach ($gtag_ids as $id) echo 'gtag(\'config\',' . wp_json_encode($id) . ');';
     echo "</script>\n";

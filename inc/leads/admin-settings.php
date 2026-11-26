@@ -288,6 +288,9 @@ function hf_la_tab_settings() {
     <?php hf_la_card_close(); ?>
 
     <?php hf_la_card_open(__('Tracking', 'hamersfix'), __('IDs used by the site’s analytics and conversion tags. Leave a field empty to disable that tag.', 'hamersfix')); ?>
+    <?php if (defined('GOOGLESITEKIT_VERSION')) : ?>
+      <p class="hf-note"><?php esc_html_e('Site Kit is active and already loads the Google tag, so the theme reuses it and never loads an ID twice. GA4 can stay empty here. The Google Ads conversion ID and the two labels are still needed: they tell the theme where to send the form and phone-click conversions.', 'hamersfix'); ?></p>
+    <?php endif; ?>
     <table class="form-table" role="presentation"><tbody>
       <?php
       hf_la_setting_row(__('GA4 Measurement ID', 'hamersfix'), 'hf-set-ga4_id', hf_la_text_input('ga4_id', $s['ga4_id'], 'G-XXXXXXXXXX'),
