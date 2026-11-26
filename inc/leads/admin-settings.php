@@ -5,6 +5,8 @@
  *   hf_leads_save_settings  POST  nonce hf_leads_save_settings  manage_options
  *   hf_leads_test_email     POST  nonce hf_leads_test_email     manage_options
  *   hf_leads_delete_spam    POST  nonce hf_leads_delete_spam    manage_options
+ *   hf_leads_delete_events  POST  nonce hf_leads_delete_events  manage_options
+ *                           (empties the site-activity events table; leads untouched)
  *
  * Only keys from hf_leads_settings_defaults() are stored. Tracking IDs are
  * validated loosely; an invalid value keeps the previously saved one and the
@@ -18,6 +20,7 @@ if (!defined('ABSPATH')) exit;
 add_action('admin_post_hf_leads_save_settings', 'hf_la_handle_save_settings');
 add_action('admin_post_hf_leads_test_email', 'hf_la_handle_test_email');
 add_action('admin_post_hf_leads_delete_spam', 'hf_la_handle_delete_spam');
+add_action('admin_post_hf_leads_delete_events', 'hf_la_handle_delete_events');
 
 /** Human labels for settings keys (used in the "invalid value" notice). */
 function hf_la_setting_labels() {
@@ -32,6 +35,9 @@ function hf_la_setting_labels() {
     'consent_text'   => __('SMS / consent text', 'hamersfix'),
     'terms_url'      => __('Terms URL', 'hamersfix'),
     'success_text'   => __('Success message', 'hamersfix'),
+    'track_enabled'         => __('Record site activity', 'hamersfix'),
+    'events_retention_days' => __('Keep events for (days)', 'hamersfix'),
+    'clarity_id'            => __('Microsoft Clarity project ID', 'hamersfix'),
   ];
 }
 
@@ -99,6 +105,20 @@ function hf_la_sanitize_settings(array $in, array $old) {
   $success = sanitize_textarea_field($str('success_text'));
   $out['success_text'] = $success !== '' ? hf_leads_clip($success, 500) : $d['success_text'];
 
+  // Site activity tracking
+  $out['track_enabled'] = !empty($in['track_enabled']) ? 1 : 0;
+
+  $days = preg_replace('/\s+/', '', $str('events_retention_days'));
+  if ($days === '') $out['events_retention_days'] = (int) $keep('events_retention_days');
+  elseif (preg_match('/^\d{1,4}$/', $days) && (int) $days <= 3650) $out['events_retention_days'] = (int) $days;
+  else { $out['events_retention_days'] = (int) $keep('events_retention_days'); $bad[] = 'events_retention_days'; }
+
+  // Accept the bare ID or a pasted tag URL (…clarity.ms/tag/abcd1234ef).
+  $clarity = preg_replace('/\s+/', '', $str('clarity_id'));
+  if (preg_match('#clarity\.ms/tag/([A-Za-z0-9]+)#', $clarity, $m)) $clarity = $m[1];
+  if ($clarity === '' || preg_match('/^[a-z0-9]{6,20}$/i', $clarity)) $out['clarity_id'] = $clarity;
+  else { $out['clarity_id'] = $keep('clarity_id'); $bad[] = 'clarity_id'; }
+
   // Only known keys, in default order.
   $clean = [];
   foreach (array_keys($d) as $k) $clean[$k] = isset($out[$k]) ? $out[$k] : $keep($k);
@@ -165,6 +185,32 @@ function hf_la_handle_delete_spam() {
   hf_la_redirect(hf_la_settings_url(), ['hf_notice' => 'spam_deleted', 'hf_n' => $n === false ? 0 : (int) $n]);
 }
 
+/** Delete every row of the site-activity events table (page views, clicks, phone-click history …). Leads stay. */
+function hf_la_handle_delete_events() {
+  global $wpdb;
+  check_admin_referer('hf_leads_delete_events');
+  hf_la_require_cap(hf_la_admin_cap());
+  hf_la_ready();
+
+  $t      = hf_events_table();
+  $before = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . $t);
+  if ($before > 0) {
+    // TRUNCATE is instant on a large table; fall back to batched DELETEs when the DB user may not TRUNCATE.
+    $quiet = $wpdb->suppress_errors(true);
+    $ok    = $wpdb->query('TRUNCATE TABLE ' . $t);
+    $wpdb->suppress_errors($quiet);
+    if ($ok === false) {
+      for ($i = 0; $i < 500; $i++) {
+        $res = $wpdb->query($wpdb->prepare('DELETE FROM ' . $t . ' LIMIT %d', 10000));
+        if (!$res) break;
+      }
+    }
+  }
+  $left = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . $t);
+  if ($left > 0) hf_la_redirect(hf_la_settings_url(), ['hf_notice' => 'error']);
+  hf_la_redirect(hf_la_settings_url(), ['hf_notice' => 'events_deleted', 'hf_n' => $before]);
+}
+
 /* ---- Rendering --------------------------------------------------- */
 
 /** One form-table row. $control is pre-escaped HTML. */
@@ -203,6 +249,8 @@ function hf_la_tab_settings() {
   $spam     = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . hf_leads_table() . ' WHERE status = %s', 'spam'));
   $all      = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . hf_leads_table());
   $events   = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . hf_events_table());
+  $calls    = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . hf_events_table() . ' WHERE type = %s', 'call_click'));
+  $keep     = hf_events_retention_days();
   ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-settings">
     <input type="hidden" name="action" value="hf_leads_save_settings">
@@ -244,6 +292,43 @@ function hf_la_tab_settings() {
         esc_html__('The part after the slash in send_to “AW-123456789/AbCdEfGhIjK1” for the “Request service” form conversion. Pasting the full send_to also works.', 'hamersfix'));
       hf_la_setting_row(__('Conversion label — phone clicks', 'hamersfix'), 'hf-set-ads_label_call', hf_la_text_input('ads_label_call', $s['ads_label_call'], 'LmNoPqRsTuV2'),
         esc_html__('The label of the “Phone number click” conversion.', 'hamersfix'));
+      ?>
+    </tbody></table>
+    <?php hf_la_card_close(); ?>
+
+    <?php hf_la_card_open(__('Site activity tracking', 'hamersfix'), __('The site’s own anonymous visitor analytics behind the Behavior and Funnel tabs and the visitor journey on each lead.', 'hamersfix')); ?>
+    <table class="form-table" role="presentation"><tbody>
+      <?php
+      hf_la_setting_row(
+        __('Record site activity', 'hamersfix'),
+        '',
+        sprintf(
+          '<label for="hf-set-track_enabled"><input type="checkbox" name="hf_leads[track_enabled]" id="hf-set-track_enabled" value="1"%1$s> %2$s</label>',
+          checked(!empty($s['track_enabled']), true, false),
+          esc_html__('Record page views, time on page, scroll depth, clicks and form steps', 'hamersfix')
+        ),
+        esc_html__('Random visitor / session IDs only — no names, no form contents. Logged-in editors and bots are never recorded. Turning this off also stops phone-click counting on the Calls tab.', 'hamersfix')
+      );
+      hf_la_setting_row(
+        __('Keep events for', 'hamersfix'),
+        'hf-set-events_retention_days',
+        sprintf(
+          '<input type="number" name="hf_leads[events_retention_days]" id="hf-set-events_retention_days" value="%1$s" min="0" max="3650" step="1" class="small-text"> %2$s',
+          esc_attr((string) (int) $s['events_retention_days']),
+          esc_html__('days', 'hamersfix')
+        ),
+        esc_html__('0 keeps events forever; leads are never auto-deleted. Older events are removed once a day.', 'hamersfix')
+      );
+      hf_la_setting_row(
+        __('Microsoft Clarity project ID', 'hamersfix'),
+        'hf-set-clarity_id',
+        hf_la_text_input('clarity_id', $s['clarity_id'], 'abcd1234ef'),
+        sprintf(
+          /* translators: %s: link to clarity.microsoft.com */
+          esc_html__('Free Microsoft Clarity session recordings and heatmaps — create a project at %s and paste the project ID (Clarity → Settings → Overview). Leave empty to turn Clarity off.', 'hamersfix'),
+          '<a href="' . esc_url('https://clarity.microsoft.com/') . '" target="_blank" rel="noopener noreferrer">clarity.microsoft.com</a>'
+        )
+      );
       ?>
     </tbody></table>
     <?php hf_la_card_close(); ?>
@@ -294,12 +379,27 @@ function hf_la_tab_settings() {
       <p class="description"><?php echo esc_html(sprintf(_n('%s lead is marked as spam.', '%s leads are marked as spam.', $spam, 'hamersfix'), number_format_i18n($spam))); ?></p>
       <?php submit_button(__('Delete all spam leads', 'hamersfix'), 'delete', 'submit', false, $spam ? [] : ['disabled' => 'disabled']); ?>
     </form>
+
+    <?php $confirm = 'return confirm(' . wp_json_encode(sprintf(_n('Permanently delete %s site-activity event (page views, clicks, form steps and the phone-click history of the Calls tab)? Leads are kept. This cannot be undone.', 'Permanently delete all %s site-activity events (page views, clicks, form steps and the phone-click history of the Calls tab)? Leads are kept. This cannot be undone.', $events, 'hamersfix'), number_format_i18n($events))) . ');'; ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-tool" onsubmit="<?php echo esc_attr($confirm); ?>">
+      <input type="hidden" name="action" value="hf_leads_delete_events">
+      <?php wp_nonce_field('hf_leads_delete_events'); ?>
+      <h3><?php esc_html_e('Delete all behaviour events', 'hamersfix'); ?></h3>
+      <p class="description"><?php echo esc_html(sprintf(
+        __('Empties the site-activity table: %1$s events, including %2$s phone clicks. The Behavior, Funnel and Calls tabs and the visitor journeys start from zero. Leads are not deleted.', 'hamersfix'),
+        number_format_i18n($events),
+        number_format_i18n($calls)
+      )); ?></p>
+      <?php submit_button(__('Delete all behaviour events', 'hamersfix'), 'delete', 'submit', false, $events ? [] : ['disabled' => 'disabled']); ?>
+    </form>
   </div>
   <p class="hf-muted hf-small">
     <?php echo esc_html(sprintf(
-      __('Stored: %1$s leads (incl. spam) · %2$s phone-click events · database schema v%3$s · times shown in %4$s.', 'hamersfix'),
+      __('Stored: %1$s leads (incl. spam) · %2$s site-activity events (%3$s phone clicks), kept %4$s · database schema v%5$s · times shown in %6$s.', 'hamersfix'),
       number_format_i18n($all),
       number_format_i18n($events),
+      number_format_i18n($calls),
+      $keep ? sprintf(_n('%s day', '%s days', $keep, 'hamersfix'), number_format_i18n($keep)) : __('forever', 'hamersfix'),
       (string) get_option('hf_leads_db_v', '—'),
       hf_la_tz_label()
     )); ?>

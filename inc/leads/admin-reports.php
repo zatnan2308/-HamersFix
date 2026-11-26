@@ -3,6 +3,7 @@
  * HamersFix — Leads admin: report tabs and their building blocks.
  *
  *   Overview · Sources · Locations · Devices · Services · Calls
+ *   (Behavior · Funnel live in admin-behavior.php and reuse these blocks.)
  *
  * Charts are plain HTML/CSS bars (no libraries, no external requests).
  * Every number excludes spam; "booked rate" = (booked + completed) ÷ leads.
@@ -150,6 +151,7 @@ function hf_la_vchart(array $items, array $o = []) {
 /**
  * Ranked table: Label | (extra…) | Leads | Share (bar) | Booked rate | (after…).
  * Each row: label (escaped HTML), n, won (optional), extra / after (escaped HTML cells).
+ * Options: label, unit, won, extra_heads, after_heads, empty, share (heading of the share column).
  */
 function hf_la_table(array $rows, $total, array $o = []) {
   $o = array_merge([
@@ -159,6 +161,7 @@ function hf_la_table(array $rows, $total, array $o = []) {
     'extra_heads' => [],
     'after_heads' => [],
     'empty'       => '',
+    'share'       => __('Share', 'hamersfix'),
   ], $o);
   if (!$rows) {
     hf_la_empty($o['empty']);
@@ -171,7 +174,7 @@ function hf_la_table(array $rows, $total, array $o = []) {
   echo '<th scope="col">' . esc_html($o['label']) . '</th>';
   foreach ($o['extra_heads'] as $h) echo '<th scope="col">' . esc_html($h) . '</th>';
   echo '<th scope="col" class="num">' . esc_html($o['unit']) . '</th>';
-  echo '<th scope="col" class="hf-table__sharehead">' . esc_html__('Share', 'hamersfix') . '</th>';
+  echo '<th scope="col" class="hf-table__sharehead">' . esc_html($o['share']) . '</th>';
   if ($o['won']) {
     printf('<th scope="col" class="num"><abbr title="%1$s">%2$s</abbr></th>', esc_attr__('(Booked + Completed) ÷ leads', 'hamersfix'), esc_html__('Booked rate', 'hamersfix'));
   }

@@ -3,7 +3,8 @@
  * HamersFix — Leads: admin area.
  *
  * Top-level "Leads" menu (admin.php?page=hf-leads) with tabs
- *   Leads · Overview · Sources · Locations · Devices · Services · Calls · Settings
+ *   Leads · Overview · Sources · Locations · Devices · Services · Calls ·
+ *   Behavior · Funnel · Settings
  * a single-lead screen (admin.php?page=hf-leads&lead=ID) and a
  * "Leads — last 7 days" Dashboard widget.
  *
@@ -11,10 +12,11 @@
  *   leads-admin.php      bootstrap: menu, assets, routing, shared helpers
  *                        (date ranges, URLs, SQL building, formatting)
  *   admin-list.php       Leads tab — WP_List_Table (loaded on demand)
- *   admin-detail.php     single-lead screen
+ *   admin-detail.php     single-lead screen (+ visitor journey)
  *   admin-actions.php    admin-post handlers: save lead, set status, delete, CSV
  *   admin-reports.php    Overview / Sources / Locations / Devices / Services / Calls
- *   admin-settings.php   Settings tab + save / test email / delete-spam handlers
+ *   admin-behavior.php   Behavior / Funnel (site-activity events) + event SQL helpers
+ *   admin-settings.php   Settings tab + save / test email / delete-spam / delete-events handlers
  *   admin-dashboard.php  Dashboard widget
  *
  * Security model
@@ -28,7 +30,8 @@
  *   - Stored text is visitor input — everything is escaped on output.
  *
  * Times are stored in UTC; ranges and day / weekday / hour buckets use the site
- * timezone (Settings → General). Spam is excluded from every statistic.
+ * timezone (Settings → General). Spam is excluded from every lead statistic;
+ * site-activity events have no status (editors and bots are never stored).
  *
  * Requires leads-core.php (schema, vocabularies, settings) to be loaded first.
  *
@@ -44,6 +47,7 @@ if (!defined('HF_LEADS_PAGE')) define('HF_LEADS_PAGE', 'hf-leads');
 require_once __DIR__ . '/admin-actions.php';
 require_once __DIR__ . '/admin-detail.php';
 require_once __DIR__ . '/admin-reports.php';
+require_once __DIR__ . '/admin-behavior.php';
 require_once __DIR__ . '/admin-settings.php';
 require_once __DIR__ . '/admin-dashboard.php';
 // admin-list.php needs WP_List_Table — loaded on demand by hf_la_list_table().
@@ -105,6 +109,8 @@ function hf_la_tabs() {
     'devices'   => __('Devices', 'hamersfix'),
     'services'  => __('Services', 'hamersfix'),
     'calls'     => __('Calls', 'hamersfix'),
+    'behavior'  => __('Behavior', 'hamersfix'),
+    'funnel'    => __('Funnel', 'hamersfix'),
     'settings'  => __('Settings', 'hamersfix'),
   ];
 }
@@ -220,6 +226,9 @@ function hf_la_render_notices() {
       break;
     case 'spam_deleted':
       $msg = sprintf(_n('%s spam lead deleted.', '%s spam leads deleted.', $n, 'hamersfix'), number_format_i18n($n));
+      break;
+    case 'events_deleted':
+      $msg = sprintf(_n('%s site-activity event deleted. Leads were not touched.', '%s site-activity events deleted. Leads were not touched.', $n, 'hamersfix'), number_format_i18n($n));
       break;
     case 'error':
       $type = 'error';
@@ -854,6 +863,10 @@ function hf_la_call_location_label($slug) {
     'drawer'        => __('Mobile menu', 'hamersfix'),
     'footer'        => __('Footer', 'hamersfix'),
     'form-success'  => __('Form success message', 'hamersfix'),
+    'request-block' => __('Request block', 'hamersfix'),
+    'request-band'  => __('Request band', 'hamersfix'),
+    'topline'       => __('Top info bar', 'hamersfix'),
+    'mobile-bar'    => __('Mobile bottom bar', 'hamersfix'),
     'other'         => __('Other phone links (untagged)', 'hamersfix'),
   ];
   $slug = (string) $slug;
@@ -1001,6 +1014,8 @@ function hf_la_render_page() {
     case 'devices':   hf_la_tab_devices($range); break;
     case 'services':  hf_la_tab_services($range); break;
     case 'calls':     hf_la_tab_calls($range); break;
+    case 'behavior':  hf_la_tab_behavior($range); break;
+    case 'funnel':    hf_la_tab_funnel($range); break;
     case 'settings':  hf_la_tab_settings(); break;
     default:          hf_la_tab_leads($range);
   }
@@ -1073,10 +1088,13 @@ function hf_la_render_rangebar($tab, array $range) {
   );
   echo '</form>';
 
+  $scope = in_array($tab, ['behavior', 'funnel'], true)
+    ? __('times in %s · logged-in editors and bots are not tracked', 'hamersfix')
+    : __('times in %s · spam excluded', 'hamersfix');
   printf(
     '<p class="hf-rangebar__span"><strong>%1$s</strong> <span class="hf-muted">· %2$s</span></p>',
     esc_html($range['span']),
-    esc_html(sprintf(__('times in %s · spam excluded', 'hamersfix'), hf_la_tz_label()))
+    esc_html(sprintf($scope, hf_la_tz_label()))
   );
   echo '</div>';
 }

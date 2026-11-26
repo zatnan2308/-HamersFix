@@ -1,13 +1,12 @@
-/* HamersFix — lead form, attribution, phone-click tracking, today's hours.
+/* HamersFix — lead form + today's hours.
    Data comes from window.HF_LEADS (localized in inc/leads/leads-front.php).
+   Attribution, phone clicks and all other behaviour events live in track.js
+   (window.hfTrack), which loads first.
 
-   1. Attribution: remembers where the visitor came from (UTM tags, Google Ads
-      click IDs, referrer, landing page) for 90 days in localStorage, so a
-      lead submitted on a later page still knows its source.
-   2. "Request service" forms ([data-hf-lead-form]): validation, live ZIP
-      coverage hint, AJAX submit, success state, Google Ads / GA4 / GTM events.
-   3. Every tel: link click → beacon to the Leads "Calls" stats + ad events.
-   4. [data-hf-hours="today"] → today's opening hours in the business timezone
+   1. "Request service" forms ([data-hf-lead-form]): validation, live ZIP
+      coverage hint, AJAX submit, success state, Google Ads / GA4 events,
+      form_error / form_zip / lead_submit events.
+   2. [data-hf-hours="today"] → today's opening hours in the business timezone
       (pages are cached for days, so this can't be done in PHP). */
 (function () {
   'use strict';
@@ -15,16 +14,10 @@
   var C = window.HF_LEADS || {};
   var AJAX = C.ajaxUrl || '/wp-admin/admin-ajax.php';
   var T0 = Date.now();
-  var ATTR_KEY = 'hf_attr';
-  var ATTR_TTL = 90 * 24 * 3600 * 1000;
-  var CLICK_IDS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid'];
-  var UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 
   window.dataLayer = window.dataLayer || [];
 
   /* ---------------- helpers ---------------- */
-  function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
-  function load(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
   function cleanUrl(u) { return String(u || '').split('#')[0].slice(0, 255); }
   function deviceHint() {
     var ua = navigator.userAgent || '';
@@ -40,52 +33,9 @@
     window.gtag('event', 'conversion', p);
   }
 
-  /* ---------------- 1. attribution ---------------- */
-  var attr = (function () {
-    var now = Date.now();
-    var stored = load(ATTR_KEY);
-    if (stored && (!stored.ts || now - stored.ts > ATTR_TTL)) stored = null;
-
-    var params;
-    try { params = new URLSearchParams(window.location.search); } catch (e) { params = null; }
-    var touch = { ts: now, landing_page: cleanUrl(window.location.href), referrer: '' };
-    var tagged = false;
-
-    if (params) {
-      UTMS.forEach(function (k) { var v = params.get(k); if (v) { touch[k] = v.slice(0, 191); tagged = true; } });
-      for (var i = 0; i < CLICK_IDS.length; i++) {
-        var v = params.get(CLICK_IDS[i]);
-        if (v) { touch.click_id = v.slice(0, 191); touch.click_id_type = CLICK_IDS[i]; tagged = true; break; }
-      }
-    }
-
-    var ref = document.referrer || '';
-    var external = false;
-    try { external = !!ref && new URL(ref).host !== window.location.host; } catch (e) {}
-    if (external) touch.referrer = ref.slice(0, 255);
-
-    var storedIsCampaign = !!(stored && (stored.click_id || stored.utm_source));
-    if (tagged) {
-      store(ATTR_KEY, touch);                       // new campaign click always wins
-      return touch;
-    }
-    if (external && !storedIsCampaign) {
-      store(ATTR_KEY, touch);                       // organic / referral visit
-      return touch;
-    }
-    if (!stored) {
-      store(ATTR_KEY, touch);                       // first, direct visit
-      return touch;
-    }
-    return stored;                                  // keep the earlier source
-  })();
-
-  function attrPayload() {
-    var out = {};
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'click_id', 'click_id_type', 'referrer', 'landing_page']
-      .forEach(function (k) { out[k] = attr && attr[k] ? String(attr[k]) : ''; });
-    return JSON.stringify(out);
-  }
+  /* ---------------- 1. attribution (owned by track.js) ---------------- */
+  var T = window.hfTrack || { push: function () {}, flush: function () {}, attrPayload: function () { return '{}'; }, ids: function () { return { vid: '', sid: '' }; } };
+  function attrPayload() { return T.attrPayload(); }
 
   /* ---------------- 4. today's hours ---------------- */
   (function () {
@@ -115,29 +65,7 @@
     Array.prototype.forEach.call(els, function (el) { el.textContent = text; });
   })();
 
-  /* ---------------- 3. phone clicks ---------------- */
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
-    if (!a) return;
-    var holder = a.closest('[data-call-tracking]');
-    var loc = (holder && holder.getAttribute('data-call-tracking')) || 'other';
-
-    window.dataLayer.push({ event: 'hf_phone_click', click_location: loc, page_path: window.location.pathname });
-    gtagEvent('phone_click', { click_location: loc });
-    adsConversion(C.adsCallLabel);
-
-    try {
-      var fd = new FormData();
-      fd.append('action', 'hf_track_call');
-      fd.append('location', loc);
-      fd.append('page_url', cleanUrl(window.location.href));
-      fd.append('page_title', document.title.slice(0, 191));
-      fd.append('attr', attrPayload());
-      fd.append('device_hint', deviceHint());
-      if (navigator.sendBeacon) navigator.sendBeacon(AJAX, fd);
-      else fetch(AJAX, { method: 'POST', body: fd, keepalive: true, credentials: 'same-origin' });
-    } catch (err) {}
-  }, true);
+  /* ---------------- 3. phone clicks: recorded by track.js (call_click) ---------------- */
 
   /* ---------------- "#request" links focus the form ---------------- */
   document.addEventListener('click', function (e) {
@@ -208,6 +136,8 @@
     var addr = form.querySelector('[name="address"]');
     var phone = form.querySelector('[name="phone"]');
     var busy = false;
+    var lastZip = '';
+    var loc = form.getAttribute('data-location') || 'footer';
 
     if (phone) phone.addEventListener('blur', function () { phone.value = formatPhone(phone.value); });
 
@@ -217,7 +147,9 @@
         zipNote.className = 'lf__zip';
         if (!z) { zipNote.hidden = true; zipNote.textContent = ''; return; }
         zipNote.hidden = false;
-        if (Object.prototype.hasOwnProperty.call(ZIPS, z)) {
+        var inArea = Object.prototype.hasOwnProperty.call(ZIPS, z);
+        if (z !== lastZip) { lastZip = z; T.push('form_zip', inArea ? 'in_area' : 'out_of_area', z); }
+        if (inArea) {
           zipNote.classList.add('is-ok');
           zipNote.textContent = (S.zipOk || '✓ Great — we serve %s.').replace('%s', ZIPS[z] || z);
         } else {
@@ -247,6 +179,7 @@
       ['name', 'phone', 'address', 'service', 'message'].forEach(function (n) { setError(form, n, errors[n] || ''); });
       var firstBad = Object.keys(errors)[0];
       if (firstBad) {
+        T.push('form_error', loc, Object.keys(errors).join(','));
         var el = form.querySelector('[name="' + firstBad + '"]');
         if (el) el.focus();
         return;
@@ -265,6 +198,9 @@
       fd.append('hf_js', '1');
       fd.append('hf_t', String(Date.now() - T0));
       fd.append('device_hint', deviceHint());
+      var ids = T.ids();
+      fd.append('vid', ids.vid || '');
+      fd.append('sid', ids.sid || '');
 
       fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin' })
         .then(function (r) { return r.json().catch(function () { return { success: false }; }); })
@@ -272,9 +208,12 @@
           if (res && res.success) {
             var service = (fd.get('service') || '') + '';
             var where = form.getAttribute('data-location') || 'footer';
-            window.dataLayer.push({ event: 'hf_lead_submit', form_location: where, lead_service: service });
+            // lead_submit → own stats + dataLayer (hf_lead_submit) + Clarity; GA4 gets the
+            // recommended generate_lead event; Google Ads gets the conversion.
+            T.push('lead_submit', where, service, null, { now: true });
             gtagEvent('generate_lead', { form_location: where, lead_service: service });
             adsConversion(C.adsLeadLabel);
+            try { form.dispatchEvent(new CustomEvent('hf:submitted')); } catch (x) {}
 
             done.querySelector('.lf__done-text').textContent = (res.data && res.data.message) || S.success || '';
             fields.hidden = true;
@@ -285,7 +224,10 @@
             return;
           }
           var data = (res && res.data) || {};
-          if (data.fields) Object.keys(data.fields).forEach(function (n) { setError(form, n, data.fields[n]); });
+          if (data.fields) {
+            Object.keys(data.fields).forEach(function (n) { setError(form, n, data.fields[n]); });
+            T.push('form_error', loc, 'server:' + Object.keys(data.fields).join(','));
+          }
           status.textContent = data.message || S.errGeneric || 'Something went wrong. Please call us.';
           status.classList.add('is-err');
         })

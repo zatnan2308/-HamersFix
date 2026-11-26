@@ -16,9 +16,18 @@ if (!defined('ABSPATH')) exit;
 
 add_action('wp_enqueue_scripts', function () {
   wp_enqueue_style('hf-leads', HF_URI . '/assets/css/leads.css', ['hf-pages'], HF_VERSION);
-  wp_enqueue_script('hf-lead-form', HF_URI . '/assets/js/lead-form.js', [], HF_VERSION, true);
+  // track.js first: it owns visitor/session ids + attribution that lead-form.js uses.
+  wp_enqueue_script('hf-track', HF_URI . '/assets/js/track.js', [], HF_VERSION, true);
+  wp_enqueue_script('hf-lead-form', HF_URI . '/assets/js/lead-form.js', ['hf-track'], HF_VERSION, true);
 
   $ads_id = strtoupper(trim((string) hf_leads_settings('ads_id')));
+  wp_localize_script('hf-track', 'HF_TRACK', [
+    'ajaxUrl'      => admin_url('admin-ajax.php'),
+    'enabled'      => (bool) hf_leads_settings('track_enabled'),
+    'pageType'     => hf_page_type(),
+    'adsId'        => preg_match('/^AW-\d+$/', $ads_id) ? $ads_id : '',
+    'adsCallLabel' => trim((string) hf_leads_settings('ads_label_call')),
+  ]);
   wp_localize_script('hf-lead-form', 'HF_LEADS', [
     'ajaxUrl'      => admin_url('admin-ajax.php'),
     'zipMap'       => (object) hf_leads_zip_city_map(),
@@ -47,7 +56,7 @@ add_action('wp_enqueue_scripts', function () {
 
 /** Defer the form script like the other theme scripts. */
 add_filter('script_loader_tag', function ($tag, $handle) {
-  if ($handle === 'hf-lead-form' && strpos($tag, ' defer') === false) {
+  if (in_array($handle, ['hf-track', 'hf-lead-form'], true) && strpos($tag, ' defer') === false) {
     $tag = str_replace(' src', ' defer src', $tag);
   }
   return $tag;
@@ -86,6 +95,17 @@ add_action('wp_head', function () {
   }
 }, 2);
 
+/** Microsoft Clarity (session recordings + heatmaps) — Leads → Settings → Clarity project ID. */
+add_action('wp_head', function () {
+  if (is_admin() || is_preview()) return;
+  if (is_user_logged_in() && current_user_can('edit_posts')) return; // don't record staff
+  $id = strtolower(trim((string) hf_leads_settings('clarity_id')));
+  if (!preg_match('/^[a-z0-9]{6,20}$/', $id)) return;
+  echo "\n<!-- Microsoft Clarity -->\n"
+    . "<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script',"
+    . wp_json_encode($id) . ");</script>\n";
+}, 3);
+
 add_action('wp_body_open', function () {
   $ids = hf_leads_tag_ids();
   if (!$ids['gtm']) return;
@@ -95,6 +115,21 @@ add_action('wp_body_open', function () {
 /* ----------------------------------------------------------------
  * Template helpers
  * ---------------------------------------------------------------- */
+
+/** Page type sent with every behaviour event (Leads → Behavior groups by it). */
+function hf_page_type() {
+  if (is_front_page()) return 'home';
+  if (is_404()) return '404';
+  if (is_singular('service')) return 'service';
+  $map = [
+    'template-deep-cleaning.php' => 'deep-cleaning', 'template-air-vent.php' => 'air-vent',
+    'template-commercial.php' => 'commercial', 'template-about.php' => 'about', 'template-brands.php' => 'brands',
+    'template-contact.php' => 'contact', 'template-service-areas.php' => 'service-areas',
+    'template-services.php' => 'services', 'template-reviews.php' => 'reviews',
+  ];
+  foreach ($map as $tpl => $type) if (is_page_template($tpl)) return $type;
+  return is_singular() ? 'page' : 'other';
+}
 
 /** Appliance/service slug for the current page (preselects the form). */
 function hf_current_service_slug() {

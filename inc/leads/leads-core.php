@@ -17,7 +17,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HF_LEADS_DB_VERSION', '2');
+define('HF_LEADS_DB_VERSION', '3'); // v3: site-behaviour events + visitor/session ids
 
 /* ----------------------------------------------------------------
  * Tables
@@ -70,8 +70,11 @@ function hf_leads_maybe_install() {
   user_agent varchar(255) NOT NULL DEFAULT '',
   ip varchar(45) NOT NULL DEFAULT '',
   notes text NULL,
+  visitor_id varchar(40) NOT NULL DEFAULT '',
+  session_id varchar(40) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   KEY created_at (created_at),
+  KEY visitor_id (visitor_id),
   KEY status (status),
   KEY service (service),
   KEY channel (channel),
@@ -84,8 +87,13 @@ function hf_leads_maybe_install() {
   created_at datetime NOT NULL,
   type varchar(20) NOT NULL DEFAULT 'call_click',
   location varchar(40) NOT NULL DEFAULT '',
+  label varchar(191) NOT NULL DEFAULT '',
+  value int(11) NULL,
   page_url varchar(255) NOT NULL DEFAULT '',
   page_title varchar(191) NOT NULL DEFAULT '',
+  page_type varchar(30) NOT NULL DEFAULT '',
+  visitor_id varchar(40) NOT NULL DEFAULT '',
+  session_id varchar(40) NOT NULL DEFAULT '',
   channel varchar(30) NOT NULL DEFAULT 'direct',
   utm_source varchar(191) NOT NULL DEFAULT '',
   utm_campaign varchar(191) NOT NULL DEFAULT '',
@@ -97,7 +105,9 @@ function hf_leads_maybe_install() {
   PRIMARY KEY  (id),
   KEY created_at (created_at),
   KEY type (type),
-  KEY type_created (type,created_at)
+  KEY type_created (type,created_at),
+  KEY session_id (session_id),
+  KEY visitor_id (visitor_id)
 ) {$charset};");
 
   update_option('hf_leads_db_v', HF_LEADS_DB_VERSION, true);
@@ -162,6 +172,56 @@ function hf_lead_form_locations() {
   ];
 }
 
+/**
+ * Site-behaviour event types stored in {prefix}hf_lead_events.type.
+ * Column meaning per type: location / label / value.
+ * @return array slug => English label
+ */
+function hf_event_types() {
+  return [
+    'page_view'       => 'Page view',            // location: page type · label: page title
+    'page_engagement' => 'Time on page',         // value: engaged seconds for one page view
+    'scroll_depth'    => 'Scroll depth',         // value: 25 / 50 / 75 / 100 (%)
+    'section_view'    => 'Section seen',         // location: section key · label: heading
+    'nav_click'       => 'Navigation click',     // location: header|mega|drawer|footer|breadcrumb|content · label: link text
+    'cta_click'       => 'Button click',         // location: button position · label: button text
+    'call_click'      => 'Phone click',          // location: position of the number
+    'email_click'     => 'Email click',          // location: position
+    'outbound_click'  => 'External link click',  // label: host + path
+    'menu_open'       => 'Menu opened',          // label: services|maintenance|about|drawer
+    'faq_open'        => 'FAQ opened',           // label: question
+    'zip_check'       => 'ZIP coverage check',   // location: covered|not_covered|invalid · label: ZIP
+    'form_zip'        => 'ZIP typed in form',    // location: in_area|out_of_area · label: ZIP
+    'form_start'      => 'Form started',         // location: hero|footer|contact · label: preselected service
+    'service_select'  => 'Appliance chosen',     // location: form location · label: service slug
+    'form_error'      => 'Form error',           // location: form location · label: invalid fields
+    'form_abandon'    => 'Form abandoned',       // location: form location · value: fields filled · label: last field
+    'lead_submit'     => 'Lead submitted',       // location: form location · label: service slug
+    'copy'            => 'Text copied',          // label: phone|email|text
+  ];
+}
+
+/** Rows older than this many days are deleted daily (0 = keep forever). Leads are never auto-deleted. */
+function hf_events_retention_days() {
+  $d = (int) hf_leads_settings('events_retention_days');
+  return $d > 0 ? $d : 0;
+}
+
+add_action('init', function () {
+  if (!wp_next_scheduled('hf_events_cleanup')) wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'hf_events_cleanup');
+});
+add_action('hf_events_cleanup', function () {
+  $days = hf_events_retention_days();
+  if (!$days) return;
+  global $wpdb;
+  $cut = gmdate('Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS);
+  // Batched so a large backlog never locks the table for long.
+  for ($i = 0; $i < 50; $i++) {
+    $n = $wpdb->query($wpdb->prepare('DELETE FROM ' . hf_events_table() . ' WHERE created_at < %s LIMIT 5000', $cut));
+    if (!$n) break;
+  }
+});
+
 function hf_lead_label($vocab, $slug) {
   $map = call_user_func('hf_lead_' . $vocab);
   return isset($map[$slug]) ? $map[$slug] : ($slug !== '' ? ucwords(str_replace(['-', '_'], ' ', $slug)) : '—');
@@ -183,6 +243,9 @@ function hf_leads_settings_defaults() {
     'consent_text'   => 'By submitting this form, you agree to receive service-related calls and text messages from HamersFix about your request (appointment updates, technician ETA, and service follow-ups). Message frequency may vary. Message and data rates may apply. Reply STOP to opt out, HELP for help.',
     'terms_url'      => '',
     'success_text'   => 'Thanks! Your request is in. Our dispatcher will call you shortly to confirm your visit.',
+    'track_enabled'         => 1,   // record site-behaviour events (page views, clicks, scroll, forms…)
+    'events_retention_days' => 365, // delete behaviour events older than this (0 = keep forever)
+    'clarity_id'            => '',  // Microsoft Clarity project ID — session recordings & heatmaps
   ];
 }
 

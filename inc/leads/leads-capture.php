@@ -131,6 +131,9 @@ function hf_ajax_submit_lead() {
     'browser'       => $browser,
     'user_agent'    => hf_leads_clip($ua, 255),
     'ip'            => hf_leads_anon_ip(),
+    // Links the lead to the visitor's on-site journey (events table).
+    'visitor_id'    => hf_events_clean_id(hf_leads_post('vid', 40)),
+    'session_id'    => hf_events_clean_id(hf_leads_post('sid', 40)),
   ];
   if ($in_area === null) unset($row['in_area']); // keep NULL = unknown
 
@@ -220,4 +223,90 @@ function hf_ajax_track_call() {
   ]);
   status_header(204);
   exit;
+}
+
+/* ----------------------------------------------------------------
+ * Site-behaviour events (batched): admin-ajax.php?action=hf_track
+ * Sent by assets/js/track.js with navigator.sendBeacon — usually one
+ * request shortly after load and one when the visitor leaves the page.
+ * ---------------------------------------------------------------- */
+add_action('wp_ajax_hf_track', 'hf_ajax_track');
+add_action('wp_ajax_nopriv_hf_track', 'hf_ajax_track');
+
+/** Random visitor/session ids from the browser: [a-z0-9-], max 40 chars. */
+function hf_events_clean_id($v) {
+  $v = strtolower(preg_replace('/[^A-Za-z0-9-]/', '', (string) $v));
+  return substr($v, 0, 40);
+}
+
+function hf_ajax_track() {
+  nocache_headers();
+  $done = function () { status_header(204); exit; };
+
+  if (!hf_leads_settings('track_enabled')) $done();
+  // Staff browsing the site would skew the numbers.
+  if (is_user_logged_in() && current_user_can('edit_posts')) $done();
+  $ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) wp_unslash($_SERVER['HTTP_USER_AGENT']) : '';
+  if ($ua === '' || preg_match('/bot|crawl|spider|slurp|lighthouse|headless|pingdom|uptime|monitor|preview/i', $ua)) $done();
+  if (!hf_leads_rate_ok('trk', 120, 10 * MINUTE_IN_SECONDS)) $done();
+
+  $raw    = isset($_POST['events']) ? wp_unslash($_POST['events']) : '';
+  $events = is_string($raw) ? json_decode($raw, true) : null;
+  if (!is_array($events) || !$events) $done();
+  $events = array_slice($events, 0, 60);
+
+  $types = hf_event_types();
+  $attr  = hf_leads_post_attr();
+  list($device, $os, $browser) = hf_leads_parse_ua($ua, sanitize_key(hf_leads_post('device_hint', 10)));
+  $base = [
+    'page_url'      => hf_leads_clip(esc_url_raw(hf_leads_post('page_url', 255)), 255),
+    'page_title'    => hf_leads_post('page_title', 191),
+    'page_type'     => sanitize_key(hf_leads_post('page_type', 30)),
+    'visitor_id'    => hf_events_clean_id(hf_leads_post('vid', 40)),
+    'session_id'    => hf_events_clean_id(hf_leads_post('sid', 40)),
+    'channel'       => hf_leads_classify_channel($attr),
+    'utm_source'    => $attr['utm_source'],
+    'utm_campaign'  => $attr['utm_campaign'],
+    'click_id_type' => $attr['click_id_type'],
+    'device'        => $device,
+    'os'            => $os,
+    'browser'       => $browser,
+    'ip'            => hf_leads_anon_ip(),
+  ];
+  if ($base['visitor_id'] === '' || $base['session_id'] === '') $done();
+
+  global $wpdb;
+  hf_leads_maybe_install();
+  $now    = time();
+  $cols   = ['created_at', 'type', 'location', 'label', 'value', 'page_url', 'page_title', 'page_type', 'visitor_id', 'session_id', 'channel', 'utm_source', 'utm_campaign', 'click_id_type', 'device', 'os', 'browser', 'ip'];
+  $rows   = [];
+  $params = [];
+  foreach ($events as $e) {
+    if (!is_array($e)) continue;
+    $type = isset($e['t']) ? sanitize_key((string) $e['t']) : '';
+    if (!isset($types[$type])) continue;
+    // Client-side age in ms (events are queued); clamp to the last 30 minutes.
+    $age   = isset($e['a']) ? max(0, min(1800, (int) floor((int) $e['a'] / 1000))) : 0;
+    $value = (isset($e['v']) && is_numeric($e['v'])) ? max(-2147483647, min(2147483647, (int) $e['v'])) : null;
+    $row = [
+      gmdate('Y-m-d H:i:s', $now - $age),
+      $type,
+      hf_leads_clip(sanitize_key(isset($e['l']) ? (string) $e['l'] : ''), 40),
+      hf_leads_clip(sanitize_text_field(isset($e['b']) ? (string) $e['b'] : ''), 191),
+      $value,
+    ];
+    foreach (array_slice($cols, 5) as $c) $row[] = $base[$c];
+    $ph = [];
+    foreach ($row as $v) {
+      if ($v === null) { $ph[] = 'NULL'; continue; }
+      $ph[] = is_int($v) ? '%d' : '%s';
+      $params[] = $v;
+    }
+    $rows[] = '(' . implode(',', $ph) . ')';
+  }
+  if (!$rows) $done();
+
+  $sql = 'INSERT INTO ' . hf_events_table() . ' (' . implode(',', $cols) . ') VALUES ' . implode(',', $rows);
+  $wpdb->query($wpdb->prepare($sql, $params));
+  $done();
 }

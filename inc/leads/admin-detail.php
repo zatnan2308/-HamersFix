@@ -2,9 +2,14 @@
 /**
  * HamersFix — Leads admin: single-lead screen (admin.php?page=hf-leads&lead=ID).
  *
- * Panels: Contact · Request · Attribution · Device, plus a side card with the
- * status dropdown + internal notes (→ admin-post hf_lead_update) and Delete
- * (→ admin-post hf_lead_delete). Everything stored is visitor input: escaped.
+ * Panels: Contact · Request · Attribution · Device · Visitor journey, plus a
+ * side card with the status dropdown + internal notes (→ admin-post
+ * hf_lead_update) and Delete (→ admin-post hf_lead_delete). Everything stored
+ * is visitor input: escaped.
+ *
+ * Visitor journey: the site-activity events of the lead's visitor_id from 30
+ * days before until 10 minutes after the lead (newest 200 shown, oldest
+ * first), grouped by session. Uses KEY visitor_id.
  *
  * @package HamersFix
  */
@@ -148,6 +153,9 @@ function hf_la_render_detail($id) {
   ]);
   hf_la_card_close();
 
+  /* ---- Visitor journey ---- */
+  hf_la_render_journey($lead);
+
   echo '</div><aside class="hf-detail__side">';
 
   /* ---- Manage ---- */
@@ -209,4 +217,286 @@ function hf_la_render_detail($id) {
   hf_la_card_close();
 
   echo '</aside></div>';
+}
+
+/* ================================================================
+ * Visitor journey
+ * ================================================================ */
+
+function hf_la_journey_limit() { return 200; }
+
+/**
+ * One visitor's events between two UTC datetimes: the newest $limit rows,
+ * returned oldest first. @return array [rows, truncated]
+ */
+function hf_la_journey_events($vid, $from, $to, $limit) {
+  global $wpdb;
+  $rows = $wpdb->get_results($wpdb->prepare(
+    'SELECT id, created_at, type, location, label, value, page_url, page_title, session_id, channel, device FROM ' . hf_events_table()
+      . ' WHERE visitor_id = %s AND created_at >= %s AND created_at <= %s ORDER BY created_at DESC, id DESC LIMIT %d',
+    $vid, $from, $to, (int) $limit + 1
+  ), ARRAY_A);
+  $rows = is_array($rows) ? $rows : [];
+  $cut  = count($rows) > $limit;
+  if ($cut) $rows = array_slice($rows, 0, $limit);
+  return [array_reverse($rows), $cut];
+}
+
+/** Header numbers: sessions / page views up to the lead, engaged time, first source, first seen. */
+function hf_la_journey_summary($vid, $from, $lead_at, $to) {
+  global $wpdb;
+  $t   = hf_events_table();
+  $row = $wpdb->get_row($wpdb->prepare(
+    "SELECT COUNT(DISTINCT CASE WHEN created_at <= %s THEN NULLIF(session_id, '') END) AS sessions,
+        SUM(CASE WHEN type = %s AND created_at <= %s THEN 1 ELSE 0 END) AS pages,
+        SUBSTRING(MIN(CONCAT(created_at, channel)), 20) AS first_channel
+      FROM {$t} WHERE visitor_id = %s AND created_at >= %s AND created_at <= %s",
+    $lead_at, 'page_view', $lead_at, $vid, $from, $to
+  ), ARRAY_A);
+  // Cumulative engagement values → MAX per page view (label 'pv:…'), then sum.
+  $eng = (int) $wpdb->get_var($wpdb->prepare(
+    "SELECT COALESCE(SUM(x.v), 0) FROM (
+        SELECT LEAST(GREATEST(MAX(value), 0), 3600) AS v FROM {$t}
+        WHERE visitor_id = %s AND type = %s AND created_at >= %s AND created_at <= %s AND label <> '' AND value IS NOT NULL
+        GROUP BY label
+      ) x",
+    $vid, 'page_engagement', $from, $to
+  ));
+  $first = $wpdb->get_var($wpdb->prepare("SELECT MIN(created_at) FROM {$t} WHERE visitor_id = %s", $vid));
+  return [
+    'sessions'      => isset($row['sessions']) ? (int) $row['sessions'] : 0,
+    'pages'         => isset($row['pages']) ? (int) $row['pages'] : 0,
+    'first_channel' => isset($row['first_channel']) ? (string) $row['first_channel'] : '',
+    'engaged'       => $eng,
+    'first_seen'    => $first ? (string) $first : '',
+  ];
+}
+
+/** Readable description of one event (escaped HTML). */
+function hf_la_journey_detail(array $e) {
+  $type = (string) $e['type'];
+  $loc  = (string) $e['location'];
+  $lab  = trim((string) $e['label']);
+  $val  = ($e['value'] === null || $e['value'] === '') ? null : (int) $e['value'];
+  $q    = function ($s, $len = 90) { return '“' . esc_html(hf_la_excerpt($s, $len)) . '”'; };
+  $area = function ($s) { return esc_html(hf_la_area_label($s)); };
+  $form = function ($s) { return esc_html(hf_lead_label('form_locations', (string) $s)); };
+
+  switch ($type) {
+    case 'page_view':
+      if ($loc === '404') return '<span class="hf-badge hf-badge--warn">404</span> ' . esc_html__('Page not found', 'hamersfix');
+      $title = $lab !== '' ? $lab : trim((string) $e['page_title']);
+      return sprintf(esc_html__('Opened %s', 'hamersfix'), $title !== '' ? $q($title) : esc_html__('a page', 'hamersfix'))
+        . ($loc !== '' ? ' <span class="hf-badge">' . esc_html(hf_la_page_type_label($loc)) . '</span>' : '');
+    case 'page_engagement':
+      return sprintf(esc_html__('Spent %s on this page', 'hamersfix'), '<strong>' . esc_html(hf_la_duration((int) $val)) . '</strong>');
+    case 'scroll_depth':
+      return sprintf(esc_html__('Scrolled %s of the page', 'hamersfix'), '<strong>' . esc_html((int) $val . '%') . '</strong>');
+    case 'section_view':
+      return sprintf(esc_html__('Saw the section %s', 'hamersfix'), $lab !== '' ? $q($lab, 70) : $area($loc));
+    case 'nav_click':
+      return sprintf(esc_html__('Clicked %1$s in the %2$s', 'hamersfix'), $lab !== '' ? sprintf(esc_html__('the link %s', 'hamersfix'), $q($lab, 60)) : esc_html__('a link', 'hamersfix'), $area($loc));
+    case 'cta_click':
+      return sprintf(esc_html__('Clicked %1$s in the %2$s', 'hamersfix'), $lab !== '' ? $q($lab, 60) : esc_html__('a button', 'hamersfix'), $area($loc));
+    case 'call_click':
+      return '<strong>' . sprintf(esc_html__('Clicked the phone number in the %s', 'hamersfix'), esc_html(hf_la_call_location_label($loc))) . '</strong>'
+        . ($lab !== '' ? ' ' . $q($lab, 40) : '');
+    case 'email_click':
+      return sprintf(esc_html__('Clicked the email address in the %s', 'hamersfix'), $area($loc));
+    case 'outbound_click':
+      return sprintf(esc_html__('Opened the external link %s', 'hamersfix'), '<code class="hf-path">' . esc_html(hf_la_excerpt($lab, 70)) . '</code>');
+    case 'menu_open':
+      return sprintf(esc_html__('Opened the menu %s', 'hamersfix'), esc_html(hf_la_menu_label($lab, $loc)));
+    case 'faq_open':
+      return sprintf(esc_html__('Opened FAQ: %s', 'hamersfix'), $q($lab, 110));
+    case 'zip_check':
+      $badge = $loc === 'covered' ? 'ok' : 'warn';
+      return sprintf(esc_html__('Checked ZIP %s', 'hamersfix'), '<strong>' . esc_html(hf_la_excerpt($lab, 20)) . '</strong>')
+        . ' <span class="hf-badge hf-badge--' . $badge . '">' . esc_html(hf_la_zip_result_label($loc)) . '</span>';
+    case 'form_zip':
+      $badge = $loc === 'in_area' ? 'ok' : 'warn';
+      return sprintf(esc_html__('Typed ZIP %s in the form', 'hamersfix'), '<strong>' . esc_html(hf_la_excerpt($lab, 20)) . '</strong>')
+        . ' <span class="hf-badge hf-badge--' . $badge . '">' . esc_html(hf_la_zip_result_label($loc)) . '</span>';
+    case 'form_start':
+      return sprintf(esc_html__('Started the %s', 'hamersfix'), $form($loc))
+        . ($lab !== '' ? ' <span class="hf-muted">' . esc_html(sprintf(__('(appliance preselected: %s)', 'hamersfix'), hf_lead_label('services', $lab))) . '</span>' : '');
+    case 'service_select':
+      return sprintf(esc_html__('Chose %1$s in the %2$s', 'hamersfix'), '<strong>' . esc_html(hf_lead_label('services', $lab)) . '</strong>', $form($loc));
+    case 'form_error':
+      $server = strpos($lab, 'server:') === 0;
+      $names  = [];
+      foreach (array_filter(array_map('sanitize_key', explode(',', preg_replace('/^server:/', '', $lab)))) as $f) $names[] = hf_la_field_label($f);
+      return sprintf(esc_html__('The %1$s showed errors for: %2$s', 'hamersfix'), $form($loc), '<strong>' . esc_html($names ? implode(', ', $names) : __('(unknown fields)', 'hamersfix')) . '</strong>')
+        . ($server ? ' <span class="hf-muted">' . esc_html__('(rejected by the server)', 'hamersfix') . '</span>' : '');
+    case 'form_abandon':
+      return sprintf(
+        esc_html__('Left the %1$s without sending — %2$s of 5 fields filled, last field: %3$s', 'hamersfix'),
+        $form($loc),
+        esc_html((string) (int) $val),
+        esc_html(hf_la_field_label($lab))
+      );
+    case 'lead_submit':
+      return '<strong>' . sprintf(esc_html__('Submitted the %s', 'hamersfix'), $form($loc)) . '</strong>'
+        . ($lab !== '' ? ' — ' . esc_html(hf_lead_label('services', $lab)) : '');
+    case 'copy':
+      $what = ['phone' => __('the phone number', 'hamersfix'), 'email' => __('an email address', 'hamersfix'), 'text' => __('some text', 'hamersfix')];
+      return sprintf(esc_html__('Copied %1$s in the %2$s', 'hamersfix'), esc_html(isset($what[$lab]) ? $what[$lab] : ($lab !== '' ? $lab : __('something', 'hamersfix'))), $area($loc));
+  }
+  $parts = [];
+  if ($loc !== '') $parts[] = $loc;
+  if ($lab !== '') $parts[] = hf_la_excerpt($lab, 80);
+  if ($val !== null) $parts[] = (string) $val;
+  return esc_html(implode(' · ', $parts));
+}
+
+/** Visitor journey card (full width in the detail grid). */
+function hf_la_render_journey(array $lead) {
+  hf_la_card_open(
+    __('Visitor journey', 'hamersfix'),
+    sprintf(__('What this visitor did on the site in the 30 days before the request (and up to 10 minutes after). Times in %s.', 'hamersfix'), hf_la_tz_label()),
+    'wide'
+  );
+
+  $vid     = isset($lead['visitor_id']) ? (string) $lead['visitor_id'] : '';
+  $lead_ts = strtotime((string) $lead['created_at'] . ' UTC');
+  if ($vid === '' || !$lead_ts) {
+    echo '<p class="hf-empty">' . esc_html__('No journey for this lead — site-activity tracking started after it was received (or the visitor’s browser blocked the tracking script).', 'hamersfix') . '</p>';
+    hf_la_card_close();
+    return;
+  }
+
+  $lead_at = gmdate('Y-m-d H:i:s', $lead_ts);
+  $from    = gmdate('Y-m-d H:i:s', $lead_ts - 30 * DAY_IN_SECONDS);
+  $to      = gmdate('Y-m-d H:i:s', $lead_ts + 10 * MINUTE_IN_SECONDS);
+  $limit   = hf_la_journey_limit();
+  list($rows, $cut) = hf_la_journey_events($vid, $from, $to, $limit);
+
+  if (!$rows) {
+    echo '<p class="hf-empty">' . esc_html__('No site activity was recorded for this visitor in the 30 days before the lead. Older events may have been removed by the retention setting in Settings.', 'hamersfix') . '</p>';
+    hf_la_card_close();
+    return;
+  }
+
+  /* ---- Summary ---- */
+  $sum       = hf_la_journey_summary($vid, $from, $lead_at, $to);
+  $first     = '';
+  $first_sub = '';
+  if ($sum['first_seen'] !== '') {
+    $fts   = strtotime($sum['first_seen'] . ' UTC');
+    $first = hf_leads_local_time($sum['first_seen'], 'M j, Y');
+    $first_sub = ($fts && $lead_ts - $fts >= HOUR_IN_SECONDS)
+      ? sprintf(__('%s before the lead', 'hamersfix'), human_time_diff($fts, $lead_ts))
+      : __('same visit as the lead', 'hamersfix');
+  }
+  $items = [
+    [hf_la_num($sum['sessions']), _n('session up to the lead', 'sessions up to the lead', $sum['sessions'], 'hamersfix')],
+    [hf_la_num($sum['pages']), _n('page viewed', 'pages viewed', $sum['pages'], 'hamersfix')],
+    [hf_la_duration($sum['engaged']), __('engaged time on the site', 'hamersfix')],
+    [$sum['first_channel'] !== '' ? hf_lead_label('channels', $sum['first_channel']) : '—', __('source of the first visit in this window', 'hamersfix')],
+  ];
+  if ($first !== '') $items[] = [$first, sprintf(__('first seen on the site · %s', 'hamersfix'), $first_sub)];
+  echo '<ul class="hf-jr-sum">';
+  foreach ($items as $it) printf('<li><strong>%1$s</strong><span>%2$s</span></li>', esc_html($it[0]), esc_html($it[1]));
+  echo '</ul>';
+  if ($cut) {
+    echo '<p class="hf-muted hf-small">' . esc_html(sprintf(__('Showing the latest %s events before the lead; earlier ones are hidden.', 'hamersfix'), number_format_i18n($limit))) . '</p>';
+  }
+
+  /* ---- Pre-pass: collapse cumulative time-on-page rows, session facts ---- */
+  $keep = []; // engagement label → index of its highest value
+  $sess = []; // session id → n, pages, start, end, channel, device
+  foreach ($rows as $i => $e) {
+    if ($e['type'] === 'page_engagement' && (string) $e['label'] !== '') {
+      $l = (string) $e['label'];
+      if (!isset($keep[$l]) || (int) $e['value'] >= (int) $rows[$keep[$l]]['value']) $keep[$l] = $i;
+    }
+    $sid = (string) $e['session_id'];
+    if (!isset($sess[$sid])) {
+      $sess[$sid] = ['n' => count($sess) + 1, 'pages' => 0, 'start' => $e['created_at'], 'end' => $e['created_at'], 'channel' => (string) $e['channel'], 'device' => (string) $e['device']];
+    }
+    $sess[$sid]['end'] = $e['created_at'];
+    if ($e['type'] === 'page_view') $sess[$sid]['pages']++;
+  }
+
+  $types   = hf_event_types();
+  $lead_id = (int) $lead['id'];
+  $lead_sid = isset($lead['session_id']) ? (string) $lead['session_id'] : '';
+  $marker  = function () use ($lead, $lead_id) {
+    printf(
+      '<tr class="hf-jr__lead"><td class="hf-jr__time">%1$s</td><td colspan="3"><span aria-hidden="true">★</span> %2$s</td></tr>',
+      esc_html(hf_leads_local_time($lead['created_at'], 'g:i:s A')),
+      esc_html(sprintf(__('This lead was received (Lead #%d)', 'hamersfix'), $lead_id))
+    );
+  };
+
+  echo '<div class="hf-table-wrap"><table class="hf-table hf-jr"><thead><tr>';
+  printf(
+    '<th scope="col">%1$s</th><th scope="col">%2$s</th><th scope="col">%3$s</th><th scope="col">%4$s</th>',
+    esc_html__('Time', 'hamersfix'),
+    esc_html__('Event', 'hamersfix'),
+    esc_html__('Details', 'hamersfix'),
+    esc_html__('Page', 'hamersfix')
+  );
+  echo '</tr></thead><tbody>';
+
+  $cur_sid   = null;
+  $cur_day   = '';
+  $prev_url  = null;
+  $lead_done = false;
+  foreach ($rows as $i => $e) {
+    $type = (string) $e['type'];
+    if ($type === 'page_engagement' && (string) $e['label'] !== '' && $keep[(string) $e['label']] !== $i) continue;
+
+    if (!$lead_done && strcmp((string) $e['created_at'], $lead_at) > 0) {
+      $marker();
+      $lead_done = true;
+    }
+
+    $sid = (string) $e['session_id'];
+    if ($sid !== $cur_sid) {
+      $s      = $sess[$sid];
+      $len    = max(0, strtotime($s['end'] . ' UTC') - strtotime($s['start'] . ' UTC'));
+      $parts  = [
+        sprintf(__('Session %d', 'hamersfix'), $s['n']),
+        hf_leads_local_time($s['start'], 'D, M j · g:i A'),
+        hf_lead_label('channels', $s['channel']),
+        hf_la_device_label($s['device']),
+        sprintf(_n('%s page', '%s pages', $s['pages'], 'hamersfix'), number_format_i18n($s['pages'])),
+      ];
+      if ($len >= 60) $parts[] = hf_la_duration($len);
+      printf(
+        '<tr class="hf-jr__session"><th colspan="4" scope="rowgroup">%1$s%2$s</th></tr>',
+        esc_html(implode(' · ', $parts)),
+        ($lead_sid !== '' && $sid === $lead_sid) ? ' <span class="hf-badge hf-badge--ok">' . esc_html__('Lead sent in this session', 'hamersfix') . '</span>' : ''
+      );
+      $cur_sid  = $sid;
+      $cur_day  = hf_leads_local_time($s['start'], 'Y-m-d');
+      $prev_url = null;
+    }
+
+    $day  = hf_leads_local_time($e['created_at'], 'Y-m-d');
+    $time = hf_leads_local_time($e['created_at'], $day !== $cur_day ? 'M j, g:i:s A' : 'g:i:s A');
+    $url  = (string) $e['page_url'];
+    $page = ($url !== '' && ($url !== $prev_url || $type === 'page_view')) ? hf_la_ext_link($url, hf_la_short_url($url, 48)) : '';
+    $prev_url = $url;
+
+    $cls = [];
+    if (in_array($type, ['lead_submit', 'call_click'], true)) $cls[] = 'is-key';
+    if (in_array($type, ['form_error', 'form_abandon'], true)) $cls[] = 'is-warn';
+    if ($lead_done) $cls[] = 'is-after';
+
+    printf(
+      '<tr%1$s><td class="hf-jr__time">%2$s</td><td class="hf-jr__type"><span class="hf-ev hf-ev--%3$s">%4$s</span></td><td>%5$s</td><td class="hf-jr__page">%6$s</td></tr>',
+      $cls ? ' class="' . esc_attr(implode(' ', $cls)) . '"' : '',
+      esc_html($time),
+      esc_attr(sanitize_html_class($type, 'other')),
+      esc_html(isset($types[$type]) ? $types[$type] : ucwords(str_replace('_', ' ', $type))),
+      hf_la_journey_detail($e),
+      $page
+    );
+  }
+  if (!$lead_done) $marker();
+
+  echo '</tbody></table></div>';
+  hf_la_card_close();
 }

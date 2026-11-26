@@ -34,6 +34,11 @@
     return d.innerHTML;
   }
 
+  // Report the check to Leads → Funnel (and GTM/GA4/Clarity) via track.js.
+  function track(result, zip) {
+    if (window.hfTrack) window.hfTrack.push('zip_check', result, String(zip || '').slice(0, 10), null, { now: true });
+  }
+
   function show(state, text, extraHTML) {
     form.classList.add('has-msg');
     msg.className = 'zipbox__msg is-' + state;
@@ -58,6 +63,7 @@
     if (!/^\d{5}$/.test(raw)) {
       input.classList.add('input--err');
       show('err', COPY.invalid);
+      track('invalid', raw);
       return;
     }
     input.classList.remove('input--err');
@@ -68,12 +74,14 @@
         book = ' <a href="' + encodeURI(data.bookingUrl) + '">Book now →</a>';
       }
       show('ok', COPY.success, book);
+      track('covered', raw);
     } else {
       var call = '';
       if (data.phoneDisplay && data.phoneLink) {
         call = ' <a href="tel:' + escapeText(data.phoneLink) + '">' + escapeText(data.phoneDisplay) + '</a>';
       }
       show('warn', COPY.fail, call);
+      track('not_covered', raw);
     }
   });
 
