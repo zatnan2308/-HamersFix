@@ -5,8 +5,9 @@
  */
 if (!defined('ABSPATH')) exit;
 
-// "Request service" block (contact panel + lead form) on every page except 404.
-if (!is_404()) get_template_part('template-parts/request-block');
+// "Request service" block (contact panel + lead form) on every page except 404 and the
+// Thank-you page (the visitor has just sent the form).
+if (!is_404() && !is_page_template('template-thank-you.php')) get_template_part('template-parts/request-block');
 
 get_template_part('template-parts/footer', 'main');
 get_template_part('template-parts/mobile', 'bar');

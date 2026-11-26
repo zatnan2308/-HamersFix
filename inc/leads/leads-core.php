@@ -197,6 +197,7 @@ function hf_event_types() {
     'form_error'      => 'Form error',           // location: form location · label: invalid fields
     'form_abandon'    => 'Form abandoned',       // location: form location · value: fields filled · label: last field
     'lead_submit'     => 'Lead submitted',       // location: form location · label: service slug
+    'lead_thanks'     => 'Thank-you page reached', // location: form location · label: service slug · value: lead id
     'copy'            => 'Text copied',          // label: phone|email|text
   ];
 }
@@ -243,6 +244,7 @@ function hf_leads_settings_defaults() {
     'consent_text'   => 'By submitting this form, you agree to receive service-related calls and text messages from HamersFix about your request (appointment updates, technician ETA, and service follow-ups). Message frequency may vary. Message and data rates may apply. Reply STOP to opt out, HELP for help.',
     'terms_url'      => '',
     'success_text'   => 'Thanks! Your request is in. Our dispatcher will call you shortly to confirm your visit.',
+    'thanks_redirect'       => 1,   // after a successful request, open the "Thank you" page (conversion = reaching it)
     'track_enabled'         => 1,   // record site-behaviour events (page views, clicks, scroll, forms…)
     'events_retention_days' => 365, // delete behaviour events older than this (0 = keep forever)
     'clarity_id'            => '',  // Microsoft Clarity project ID — session recordings & heatmaps
@@ -299,21 +301,38 @@ function hf_leads_zip_city_map() {
  * @return array [zip, city, in_area (1|0|null)]
  */
 function hf_leads_resolve_location($address) {
-  $address = (string) $address;
+  $address = trim((string) $address);
   $map     = hf_leads_zip_city_map();
-  $zip     = '';
-  if (preg_match_all('/\b(\d{5})(?:-\d{4})?\b/', $address, $m)) {
-    $zip = end($m[1]); // the ZIP is normally the last 5-digit group
+  $groups  = [];
+  if (preg_match_all('/(?<![\d-])(\d{5})(?:-\d{4})?(?!\d)/', $address, $m)) $groups = $m[1];
+
+  // 1. A ZIP we serve wins, wherever it stands (the last one when there are several).
+  foreach (array_reverse($groups) as $z) {
+    if (isset($map[$z])) return [$z, $map[$z], 1];
   }
-  if ($zip !== '') {
-    if (isset($map[$zip])) return [$zip, $map[$zip], 1];
-    return [$zip, '', 0];
-  }
-  // No ZIP: try to spot a served city name.
-  foreach (array_unique(array_values($map)) as $city) {
-    if ($city !== '' && stripos($address, $city) !== false) return ['', $city, 1];
+
+  // 2. Otherwise the last 5-digit group is the ZIP — unless it is the house number that
+  //    opens a street address ("12345 Peachtree Blvd, Winder GA"), which is not a ZIP at all.
+  $zip = $groups ? end($groups) : '';
+  if ($zip !== '' && count($groups) === 1 && hf_leads_is_house_number($address, $zip)) $zip = '';
+  if ($zip !== '') return [$zip, '', 0];
+
+  // 3. No ZIP: a served city name, matched as a whole word (longest name first).
+  $cities = array_unique(array_filter(array_values($map)));
+  usort($cities, function ($a, $b) { return strlen($b) - strlen($a); });
+  foreach ($cities as $city) {
+    if (preg_match('/(?<![A-Za-z])' . preg_quote($city, '/') . '(?![A-Za-z])/i', $address)) return ['', $city, 1];
   }
   return ['', '', null];
+}
+
+/**
+ * True when $num opens the address and a street word follows somewhere
+ * ("12345 Old Hog Mountain Rd"). Mirrored in assets/js/lead-form.js (zipFrom).
+ */
+function hf_leads_is_house_number($address, $num) {
+  if (!preg_match('/^\s*' . preg_quote((string) $num, '/') . '\s+[A-Za-z]/', (string) $address)) return false;
+  return (bool) preg_match('/\b(st|street|rd|road|ave|avenue|blvd|boulevard|dr|drive|ln|lane|hwy|highway|way|ct|court|pkwy|parkway|cir|circle|trl|trail|pl|place|ter|terrace|loop|run|pass|xing|crossing)\b/i', (string) $address);
 }
 
 /** @return array [device, os, browser] from a user-agent string (+ optional JS hint). */
@@ -353,28 +372,43 @@ function hf_leads_parse_ua($ua, $hint = '') {
  * @param array $a keys: utm_source, utm_medium, click_id_type, referrer
  */
 function hf_leads_classify_channel(array $a) {
-  $src   = strtolower(isset($a['utm_source']) ? $a['utm_source'] : '');
-  $med   = strtolower(isset($a['utm_medium']) ? $a['utm_medium'] : '');
-  $cid   = strtolower(isset($a['click_id_type']) ? $a['click_id_type'] : '');
-  $ref   = strtolower(isset($a['referrer']) ? $a['referrer'] : '');
-  $paid  = (bool) preg_match('/^(cpc|ppc|paid|paidsearch|paid_search|paid-search|sem|display|cpm|ads?)$/', $med);
+  $src   = strtolower(trim(isset($a['utm_source']) ? (string) $a['utm_source'] : ''));
+  $med   = strtolower(trim(isset($a['utm_medium']) ? (string) $a['utm_medium'] : ''));
+  $cid   = strtolower(isset($a['click_id_type']) ? (string) $a['click_id_type'] : '');
+  $ref   = strtolower(trim(isset($a['referrer']) ? (string) $a['referrer'] : ''));
+  $psoc  = (bool) preg_match('/^paid[_ -]?social$/', $med);
+  $paid  = $psoc || (bool) preg_match('/^(cpc|ppc|paid|paidsearch|paid_search|paid-search|sem|display|banner|cpm|cpv|retargeting|remarketing|ads?)$/', $med);
+  // Social networks as a whole word of utm_source ("fb", "ig-story", "facebook.com") — never as
+  // a fragment of another word ("digital", "signage").
+  $soc   = '/(^|[^a-z])(facebook|instagram|meta|fb|ig|tiktok|nextdoor|linkedin|pinterest|twitter|x|snapchat|reddit)([^a-z]|$)/';
 
   if (in_array($cid, ['gclid', 'gbraid', 'wbraid'], true)) return 'google_ads';
-  if ($paid && strpos($src, 'google') !== false)            return 'google_ads';
-  if ($cid === 'msclkid' || ($paid && preg_match('/bing|microsoft/', $src))) return 'bing_ads';
-  if ($paid && preg_match('/facebook|instagram|meta|fb|ig|tiktok|nextdoor/', $src)) return 'paid_social';
+  if ($paid && preg_match('/google|adwords/', $src))         return 'google_ads';
+  if ($cid === 'msclkid' || ($paid && preg_match('/bing|microsoft|msn/', $src))) return 'bing_ads';
+  if ($psoc || ($paid && preg_match($soc, $src))) return 'paid_social';
   if ($paid) return 'other_paid';
-  if ($med === 'email' || $med === 'newsletter') return 'email';
-  if ($src !== '' && preg_match('/^(social|social-media|organic_social)$/', $med)) return 'social';
+  if (in_array($med, ['email', 'e-mail', 'newsletter'], true)) return 'email';
+  if (preg_match('/^(social|social[_ -]media|organic[_ -]social|sm)$/', $med)) return 'social';
+  if ($med === 'organic')  return 'organic';  // e.g. Google Business Profile links tagged utm_medium=organic
+  if ($med === 'referral') return 'referral';
   if ($src !== '') return 'campaign';
   if ($cid === 'fbclid') return 'social';
 
   if ($ref !== '') {
     $host = (string) wp_parse_url($ref, PHP_URL_HOST);
     $own  = (string) wp_parse_url(home_url('/'), PHP_URL_HOST);
-    if ($host === '' || $host === $own) return 'direct';
-    if (preg_match('/(^|\.)(google|bing|yahoo|duckduckgo|ecosia|baidu|yandex|search\.brave)\./', $host)) return 'organic';
-    if (preg_match('/(^|\.)(facebook|instagram|t\.co|twitter|x\.com|linkedin|nextdoor|pinterest|reddit|tiktok|youtube)\b/', $host)) return 'social';
+    $bare = function ($h) { return preg_replace('/^www\./', '', strtolower((string) $h)); };
+    if ($host === '' || $bare($host) === $bare($own)) return 'direct';
+    if (strpos($ref, 'android-app://') === 0) { // Android in-app referrers carry the app's package name
+      if (preg_match('/\.(gm|mail|email|outlook)($|\.)/', $host)) return 'email';
+      if (preg_match('/googlequicksearchbox|\.search\b/', $host)) return 'organic';
+      if (preg_match('/facebook|instagram|twitter|tiktok|linkedin|pinterest|reddit|nextdoor/', $host)) return 'social';
+      return 'referral';
+    }
+    if (preg_match('/(^|\.)(mail\.google|mail\.yahoo|outlook\.live|outlook\.office|mail\.aol|mail\.proton|webmail)\./', $host . '.') || strpos($host, 'mail.') === 0) return 'email';
+    if (preg_match('/doubleclick\.net$|googlesyndication\.com$|googleadservices\.com$/', $host)) return 'google_ads';
+    if (preg_match('/(^|\.)(google|bing|yahoo|duckduckgo|ecosia|baidu|yandex|search\.brave|startpage)\./', $host)) return 'organic';
+    if (preg_match('/(^|\.)(facebook|instagram|t\.co|twitter|x\.com|linkedin|lnkd\.in|nextdoor|pinterest|reddit|tiktok|youtube|youtu\.be)\b/', $host)) return 'social';
     return 'referral';
   }
   return 'direct';

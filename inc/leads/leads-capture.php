@@ -48,13 +48,50 @@ function hf_leads_post_attr() {
   return $out;
 }
 
-/** Simple per-IP fixed-window rate limit. @return bool true when allowed */
+/**
+ * Per-IP fixed-window rate limit: at most $max hits per $window seconds.
+ * The window's end is stored with the counter, so a hit never extends it —
+ * a slow steady stream (one beacon every few minutes) is not locked out.
+ * @return bool true when allowed
+ */
 function hf_leads_rate_ok($bucket, $max, $window) {
-  $key  = 'hf_rl_' . $bucket . '_' . md5(hf_leads_anon_ip() . '|' . (isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : ''));
-  $hits = (int) get_transient($key);
-  if ($hits >= $max) return false;
-  set_transient($key, $hits + 1, $window);
+  $key = 'hf_rl_' . $bucket . '_' . md5(hf_leads_anon_ip() . '|' . (isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : ''));
+  $now = time();
+  $st  = get_transient($key);
+  if (!is_array($st) || !isset($st['n'], $st['exp']) || (int) $st['exp'] <= $now) {
+    $st = ['n' => 0, 'exp' => $now + (int) $window];
+  }
+  if ((int) $st['n'] >= $max) return false;
+  $st['n'] = (int) $st['n'] + 1;
+  set_transient($key, $st, max(1, (int) $st['exp'] - $now));
   return true;
+}
+
+/**
+ * Id of an identical request (same phone, appliance and text) from the last
+ * 10 minutes, or 0. Catches double taps, retries after a slow connection and
+ * the Back button on the thank-you page — without it each retry would create
+ * another lead and another email.
+ */
+function hf_leads_recent_duplicate($phone, $service, $message) {
+  global $wpdb;
+  hf_leads_maybe_install();
+  return (int) $wpdb->get_var($wpdb->prepare(
+    'SELECT id FROM ' . hf_leads_table() . ' WHERE created_at >= %s AND phone = %s AND service = %s AND message = %s ORDER BY id DESC LIMIT 1',
+    gmdate('Y-m-d H:i:s', time() - 10 * MINUTE_IN_SECONDS),
+    $phone,
+    $service,
+    $message
+  ));
+}
+
+/** What the browser needs after a successful request. */
+function hf_leads_success_payload($id, $service, $channel, $where) {
+  return [
+    'message'  => hf_leads_settings('success_text'),
+    'lead'     => ['id' => (int) $id, 'service' => $service, 'channel' => $channel, 'location' => $where],
+    'redirect' => function_exists('hf_thanks_url') ? hf_thanks_url() : '', // '' → the form shows its inline "received" state
+  ];
 }
 
 function hf_ajax_submit_lead() {
@@ -97,6 +134,13 @@ function hf_ajax_submit_lead() {
   }
   if (!isset(hf_lead_form_locations()[$location])) $location = 'footer';
 
+  // --- the same request again (double tap / retry / Back button) --------
+  $phone_fmt = hf_leads_format_phone($digits);
+  $dup       = hf_leads_recent_duplicate($phone_fmt, $service, $message);
+  if ($dup) {
+    wp_send_json_success(hf_leads_success_payload($dup, $service, '', $location) + ['duplicate' => true]);
+  }
+
   // --- context ----------------------------------------------------------
   $attr = hf_leads_post_attr();
   list($zip, $city, $in_area) = hf_leads_resolve_location($address);
@@ -106,7 +150,7 @@ function hf_ajax_submit_lead() {
   $row = [
     'status'        => $too_fast ? 'spam' : 'new',
     'name'          => $name,
-    'phone'         => hf_leads_format_phone($digits),
+    'phone'         => $phone_fmt,
     'address'       => $address,
     'zip'           => $zip,
     'city'          => $city,
@@ -147,10 +191,7 @@ function hf_ajax_submit_lead() {
     do_action('hf_lead_created', $id, $row);
   }
 
-  wp_send_json_success([
-    'message' => hf_leads_settings('success_text'),
-    'lead'    => ['id' => $id, 'service' => $service, 'channel' => $row['channel']],
-  ]);
+  wp_send_json_success(hf_leads_success_payload($id, $service, $row['channel'], $location));
 }
 
 /** Email the new lead to the configured recipients (plain text). */
@@ -243,7 +284,9 @@ function hf_ajax_track() {
   nocache_headers();
   $done = function () { status_header(204); exit; };
 
-  if (!hf_leads_settings('track_enabled')) $done();
+  // Tracking switched off in Settings: phone clicks are still counted (they are
+  // a lead statistic — the Calls tab), everything else is dropped.
+  $enabled = (bool) hf_leads_settings('track_enabled');
   // Staff browsing the site would skew the numbers.
   if (is_user_logged_in() && current_user_can('edit_posts')) $done();
   $ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) wp_unslash($_SERVER['HTTP_USER_AGENT']) : '';
@@ -273,7 +316,14 @@ function hf_ajax_track() {
     'browser'       => $browser,
     'ip'            => hf_leads_anon_ip(),
   ];
-  if ($base['visitor_id'] === '' || $base['session_id'] === '') $done();
+  if (!$enabled) {
+    $events = array_values(array_filter($events, function ($e) { return is_array($e) && isset($e['t']) && $e['t'] === 'call_click'; }));
+    if (!$events) $done();
+    $base['visitor_id'] = '';
+    $base['session_id'] = '';
+  } elseif ($base['visitor_id'] === '' || $base['session_id'] === '') {
+    $done();
+  }
 
   global $wpdb;
   hf_leads_maybe_install();

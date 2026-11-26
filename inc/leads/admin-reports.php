@@ -137,7 +137,7 @@ function hf_la_vchart(array $items, array $o = []) {
     $h   = $max > 0 ? $v / $max * 100 : 0;
     $tip = sprintf('%1$s: %2$s %3$s', $it['long'], number_format_i18n($v), $v === 1 ? $o['unit1'] : $o['unit']);
     printf(
-      '<div class="hf-vc__col" title="%1$s"><div class="hf-vc__track"><span class="hf-vc__bar%2$s" style="height:%3$s%%">%4$s</span></div><span class="hf-vc__lbl"><span>%5$s</span></span></div>',
+      '<div class="hf-vc__col" data-tip="%1$s"><div class="hf-vc__track"><span class="hf-vc__bar%2$s" style="height:%3$s%%">%4$s</span></div><span class="hf-vc__lbl"><span>%5$s</span></span></div>',
       esc_attr($tip),
       $v === 0 ? ' is-zero' : '',
       sprintf('%.2F', $h),
@@ -400,12 +400,13 @@ function hf_la_tab_overview(array $range) {
   foreach (['new', 'contacted', 'booked', 'completed', 'lost'] as $i => $st) {
     $n = isset($by[$st]) ? $by[$st] : 0;
     printf(
-      '<li class="hf-funnel__step hf-funnel__step--%1$s"><span class="hf-funnel__name">%2$s</span>%3$s<span class="hf-funnel__n"><strong>%4$s</strong> <span class="hf-muted">%5$s</span></span></li>',
+      '<li class="hf-funnel__step hf-funnel__step--%1$s"><a class="hf-funnel__name" href="%6$s">%2$s</a>%3$s<span class="hf-funnel__n"><strong>%4$s</strong> <span class="hf-muted">%5$s</span></span></li>',
       esc_attr($st),
       hf_la_status_pill($st),
       hf_la_bar($n, $total, $st),
       esc_html(hf_la_num($n)),
-      esc_html(hf_la_pct($n, $total))
+      esc_html(hf_la_pct($n, $total)),
+      esc_url(hf_la_url(array_merge(hf_la_range_args($range), ['lead_status' => $st])))
     );
   }
   echo '</ol>';

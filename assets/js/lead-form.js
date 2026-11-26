@@ -4,9 +4,14 @@
    (window.hfTrack), which loads first.
 
    1. "Request service" forms ([data-hf-lead-form]): validation, live ZIP
-      coverage hint, AJAX submit, success state, Google Ads / GA4 events,
-      form_error / form_zip / lead_submit events.
-   2. [data-hf-hours="today"] → today's opening hours in the business timezone
+      coverage hint, AJAX submit, form_error / form_zip / lead_submit events.
+      A successful request goes to the "Thank you" page (HF_LEADS.thanksUrl);
+      without that page the form shows its inline "received" state instead.
+   2. Lead conversion (GA4 generate_lead + Google Ads conversion + lead_thanks):
+      fired ONCE per request — on the Thank-you page when there is one, right
+      after the submit otherwise. Reloading / revisiting the page never counts
+      a second time (a marker in sessionStorage carries the request there).
+   3. [data-hf-hours="today"] → today's opening hours in the business timezone
       (pages are cached for days, so this can't be done in PHP). */
 (function () {
   'use strict';
@@ -34,10 +39,86 @@
   }
 
   /* ---------------- 1. attribution (owned by track.js) ---------------- */
-  var T = window.hfTrack || { push: function () {}, flush: function () {}, attrPayload: function () { return '{}'; }, ids: function () { return { vid: '', sid: '' }; } };
+  // If track.js did not load (blocked by a browser extension), the form still works and
+  // still reports where the visit came from: the stored attribution when there is one,
+  // otherwise whatever this page's URL and referrer say.
+  function fallbackAttr() {
+    var out = { utm_source: '', utm_medium: '', utm_campaign: '', utm_term: '', utm_content: '', click_id: '', click_id_type: '', referrer: '', landing_page: '' };
+    try {
+      var stored = JSON.parse(localStorage.getItem('hf_attr') || 'null');
+      if (stored && stored.ts && Date.now() - stored.ts < 90 * 864e5) {
+        Object.keys(out).forEach(function (k) { if (stored[k]) out[k] = String(stored[k]); });
+        return JSON.stringify(out);
+      }
+    } catch (e) {}
+    try {
+      var p = new URLSearchParams(window.location.search);
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { out[k] = (p.get(k) || '').slice(0, 191); });
+      ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid'].some(function (k) {
+        var v = p.get(k);
+        if (!v) return false;
+        out.click_id = v.slice(0, 191);
+        out.click_id_type = k;
+        return true;
+      });
+      var ref = document.referrer || '';
+      if (ref && new URL(ref).host !== window.location.host) out.referrer = ref.slice(0, 255);
+      out.landing_page = cleanUrl(window.location.href);
+    } catch (e) {}
+    return JSON.stringify(out);
+  }
+  var T = window.hfTrack || { push: function () {}, flush: function () {}, attrPayload: fallbackAttr, ids: function () { return { vid: '', sid: '' }; } };
   function attrPayload() { return T.attrPayload(); }
 
-  /* ---------------- 4. today's hours ---------------- */
+  /* ---------------- 2. lead conversion (once per request) ---------------- */
+  var DONE_KEY = 'hf_lead_done';   // sessionStorage: the request that was just sent
+  var SENT_KEY = 'hf_lead_conv';   // localStorage: ids already reported as a conversion
+  function ssGet(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  function convSent(id) {
+    try { return (JSON.parse(localStorage.getItem(SENT_KEY) || '[]') || []).indexOf(String(id)) !== -1; } catch (e) { return false; }
+  }
+  function convRemember(id) {
+    try {
+      var a = JSON.parse(localStorage.getItem(SENT_KEY) || '[]') || [];
+      a.push(String(id));
+      localStorage.setItem(SENT_KEY, JSON.stringify(a.slice(-30)));
+    } catch (e) {}
+  }
+  /** GA4 generate_lead + Google Ads conversion + own lead_thanks event, at most once per lead id. */
+  function fireConversion(lead) {
+    var id = lead && lead.id ? String(lead.id) : '';
+    if (id && convSent(id)) return false;
+    if (id) convRemember(id);
+    var service = (lead && lead.service) || '';
+    var where = (lead && lead.location) || 'footer';
+    T.push('lead_thanks', where, service, id ? Number(id) : null, { now: true });
+    gtagEvent('generate_lead', { form_location: where, lead_service: service, transaction_id: id || undefined });
+    adsConversion(C.adsLeadLabel, id ? { transaction_id: id } : null);
+    return true;
+  }
+
+  // On the Thank-you page: count the request that brought the visitor here, then fill in the summary.
+  if (Number(C.isThanks)) {
+    var sent = ssGet(DONE_KEY);
+    var fresh = sent && sent.ts && Date.now() - sent.ts < 30 * 60e3;
+    if (fresh) fireConversion(sent);
+    var box = document.querySelector('[data-hf-thanks]');
+    if (box && fresh) {
+      var svc = (C.services && C.services[sent.service]) || '';
+      var set = function (sel, text) {
+        var el = box.querySelector(sel);
+        if (el && text) { el.textContent = text; el.hidden = false; }
+      };
+      set('[data-hf-thanks-service]', svc);
+      set('[data-hf-thanks-id]', sent.id ? '#' + sent.id : '');
+      box.hidden = false;
+    }
+    // Keep the marker (a reload must still show the summary) — the id list above stops double counting.
+  }
+
+  /* ---------------- 3. today's hours ---------------- */
   (function () {
     var dayIdx;
     try {
@@ -65,7 +146,7 @@
     Array.prototype.forEach.call(els, function (el) { el.textContent = text; });
   })();
 
-  /* ---------------- 3. phone clicks: recorded by track.js (call_click) ---------------- */
+  /* ---------------- phone clicks: recorded by track.js (call_click) ---------------- */
 
   /* ---------------- "#request" links focus the form ---------------- */
   document.addEventListener('click', function (e) {
@@ -76,20 +157,37 @@
     if (url.pathname !== window.location.pathname) return;
     // Prefer the hero form when the page has one (it's higher up).
     var target = document.getElementById('request-now') || document.getElementById('request');
-    if (!target) return;
+    if (!target) {
+      // Pages without the request block (Thank-you, 404): go to the form on the home page.
+      if (C.homeUrl) { e.preventDefault(); window.location.assign(String(C.homeUrl).split('#')[0] + '#request'); }
+      return;
+    }
     e.preventDefault();
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     var first = target.querySelector('input[name="name"]');
-    if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }, 450);
+    // offsetParent is null once the form has been sent and its fields are hidden.
+    if (first && first.offsetParent !== null) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }, 450);
   });
 
-  /* ---------------- 2. forms ---------------- */
+  /* ---------------- 4. forms ---------------- */
   var ZIPS = C.zipMap || {};
   var S = C.i18n || {};
+  var STREET = /\b(st|street|rd|road|ave|avenue|blvd|boulevard|dr|drive|ln|lane|hwy|highway|way|ct|court|pkwy|parkway|cir|circle|trl|trail|pl|place|ter|terrace|loop|run|pass|xing|crossing)\b/i;
 
+  // Same rules as hf_leads_resolve_location() in PHP: a served ZIP wins; otherwise the last
+  // 5-digit group, unless it is the house number that opens a street address
+  // ("12345 Peachtree Blvd") — that is not a ZIP and must not show the "outside our area" hint.
   function zipFrom(text) {
-    var m = String(text || '').match(/\b\d{5}\b/g);
-    return m ? m[m.length - 1] : '';
+    text = String(text || '');
+    var m = text.match(/(^|[^\d-])\d{5}(?!\d)/g);
+    if (!m) return '';
+    var groups = m.map(function (g) { return g.slice(-5); });
+    for (var i = groups.length - 1; i >= 0; i--) {
+      if (Object.prototype.hasOwnProperty.call(ZIPS, groups[i])) return groups[i];
+    }
+    var zip = groups[groups.length - 1];
+    if (groups.length === 1 && new RegExp('^\\s*' + zip + '\\s+[A-Za-z]').test(text) && STREET.test(text)) return '';
+    return zip;
   }
   function digits(s) { return String(s || '').replace(/\D+/g, ''); }
   function formatPhone(s) {
@@ -140,6 +238,15 @@
     var loc = form.getAttribute('data-location') || 'footer';
 
     if (phone) phone.addEventListener('blur', function () { phone.value = formatPhone(phone.value); });
+
+    // Back from the thank-you page (page restored from the browser's back/forward cache):
+    // the form was left "sending" on purpose during the redirect — make it usable again.
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      busy = false;
+      if (btn) btn.disabled = false;
+      form.classList.remove('is-busy');
+    });
 
     if (addr && zipNote) {
       var showZip = function () {
@@ -202,20 +309,38 @@
       fd.append('vid', ids.vid || '');
       fd.append('sid', ids.sid || '');
 
-      fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin' })
+      // Give up after 25 s instead of leaving the button disabled forever on a dead connection.
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : 0;
+      var redirecting = false;
+
+      fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { return r.json().catch(function () { return { success: false }; }); })
         .then(function (res) {
           if (res && res.success) {
+            var data = res.data || {};
             var service = (fd.get('service') || '') + '';
             var where = form.getAttribute('data-location') || 'footer';
-            // lead_submit → own stats + dataLayer (hf_lead_submit) + Clarity; GA4 gets the
-            // recommended generate_lead event; Google Ads gets the conversion.
-            T.push('lead_submit', where, service, null, { now: true });
-            gtagEvent('generate_lead', { form_location: where, lead_service: service });
-            adsConversion(C.adsLeadLabel);
+            var lead = { id: data.lead && data.lead.id ? data.lead.id : 0, service: service, location: where, ts: Date.now() };
+            // lead_submit → own stats (+ dataLayer hf_lead_submit, Clarity). A repeated identical
+            // request (the server answers "duplicate") is not a second lead.
+            if (!data.duplicate) T.push('lead_submit', where, service, null, { now: true });
             try { form.dispatchEvent(new CustomEvent('hf:submitted')); } catch (x) {}
 
-            done.querySelector('.lf__done-text').textContent = (res.data && res.data.message) || S.success || '';
+            // Thank-you page: the conversion is counted there. The marker must be stored first —
+            // if the browser refuses storage, count it here and still go.
+            var thanks = data.redirect || C.thanksUrl || '';
+            if (thanks) {
+              if (!ssSet(DONE_KEY, lead)) fireConversion(lead);
+              T.flush();
+              redirecting = true;
+              window.location.assign(thanks);
+              return;
+            }
+
+            // No thank-you page: inline "received" state, conversion counted now.
+            fireConversion(lead);
+            done.querySelector('.lf__done-text').textContent = data.message || S.success || '';
             fields.hidden = true;
             var head = form.querySelector('.lf__head');
             if (head) head.hidden = true;
@@ -236,6 +361,8 @@
           status.classList.add('is-err');
         })
         .then(function () {
+          clearTimeout(timer);
+          if (redirecting) return; // keep the button busy while the thank-you page loads
           busy = false;
           btn.disabled = false;
           form.classList.remove('is-busy');

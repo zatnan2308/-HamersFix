@@ -260,13 +260,14 @@ function hf_la_ev_week_hour(array $range) {
 /**
  * One row per (channel, device) with per-session funnel facts:
  * n sessions, saw (request block / hero form seen, or a form started / sent),
- * st (form started or sent), sub (lead_submit), cal (call_click), conv (sub or cal).
+ * st (form started or sent), sub (lead_submit), ty (thank-you page reached after a
+ * request — lead_thanks), cal (call_click), conv (sub or cal).
  * Channel = channel of the session's first page view.
  */
 function hf_la_ev_session_matrix(array $range) {
   global $wpdb;
   hf_la_ready();
-  list($w, $p) = hf_la_ev_where($range, ['page_view', 'section_view', 'form_start', 'lead_submit', 'call_click']);
+  list($w, $p) = hf_la_ev_where($range, ['page_view', 'section_view', 'form_start', 'lead_submit', 'lead_thanks', 'call_click']);
   $w[] = "session_id <> ''";
   // Only the form sections matter — skip the (many) other section_view rows early.
   $w[] = '(type <> %s OR location IN (%s, %s, %s))';
@@ -278,11 +279,12 @@ function hf_la_ev_session_matrix(array $range) {
       MAX(CASE WHEN type IN (%s, %s, %s) THEN 1 ELSE 0 END) AS saw,
       MAX(CASE WHEN type IN (%s, %s) THEN 1 ELSE 0 END) AS st,
       MAX(CASE WHEN type = %s THEN 1 ELSE 0 END) AS sub,
+      MAX(CASE WHEN type = %s THEN 1 ELSE 0 END) AS ty,
       MAX(CASE WHEN type = %s THEN 1 ELSE 0 END) AS cal
     FROM " . hf_events_table() . ' WHERE ' . implode(' AND ', $w) . ' GROUP BY session_id';
-  $sel = ['page_view', 'page_view', 'section_view', 'form_start', 'lead_submit', 'form_start', 'lead_submit', 'lead_submit', 'call_click'];
+  $sel = ['page_view', 'page_view', 'section_view', 'form_start', 'lead_submit', 'form_start', 'lead_submit', 'lead_submit', 'lead_thanks', 'call_click'];
 
-  $sql = "SELECT s.ch, s.dev, COUNT(*) AS n, SUM(s.saw) AS saw, SUM(s.st) AS st, SUM(s.sub) AS sub, SUM(s.cal) AS cal,
+  $sql = "SELECT s.ch, s.dev, COUNT(*) AS n, SUM(s.saw) AS saw, SUM(s.st) AS st, SUM(s.sub) AS sub, SUM(s.ty) AS ty, SUM(s.cal) AS cal,
       SUM(CASE WHEN s.sub = 1 OR s.cal = 1 THEN 1 ELSE 0 END) AS conv
     FROM ({$inner}) s WHERE s.pv = 1 GROUP BY s.ch, s.dev";
   $rows = $wpdb->get_results($wpdb->prepare($sql, array_merge($sel, $p)), ARRAY_A);
@@ -414,6 +416,7 @@ function hf_la_page_type_label($t) {
     'service-areas' => __('Service areas', 'hamersfix'),
     'services'      => __('Services', 'hamersfix'),
     'reviews'       => __('Reviews', 'hamersfix'),
+    'thank-you'     => __('Thank-you page', 'hamersfix'),
     '404'           => __('Not found (404)', 'hamersfix'),
     'page'          => __('Page', 'hamersfix'),
     'other'         => __('Other', 'hamersfix'),
@@ -550,7 +553,7 @@ function hf_la_empty_activity($tab, array $range) {
 /** Warning when tracking is switched off in Settings. */
 function hf_la_tracking_off_note() {
   if (hf_leads_settings('track_enabled')) return;
-  $msg = __('Site activity tracking is turned off, so no new events are being recorded — including the phone clicks on the Calls tab.', 'hamersfix');
+  $msg = __('Site activity tracking is turned off: page views, clicks and form steps are not being recorded. Phone clicks (the Calls tab) are still counted.', 'hamersfix');
   if (current_user_can(hf_la_admin_cap())) {
     printf('<p class="hf-note">%1$s <a href="%2$s">%3$s</a></p>', esc_html($msg), esc_url(hf_la_settings_url()), esc_html__('Turn it on in Settings →', 'hamersfix'));
   } else {
@@ -975,14 +978,15 @@ function hf_la_tab_funnel(array $range) {
   hf_la_tracking_off_note();
 
   // One per-session scan → totals, by channel, by device.
-  $tot    = ['n' => 0, 'saw' => 0, 'st' => 0, 'sub' => 0, 'cal' => 0, 'conv' => 0];
+  $zero   = ['n' => 0, 'saw' => 0, 'st' => 0, 'sub' => 0, 'ty' => 0, 'cal' => 0, 'conv' => 0];
+  $tot    = $zero;
   $by_ch  = [];
   $by_dev = [];
   foreach (hf_la_ev_session_matrix($range) as $r) {
     $ch  = (string) $r['ch'];
     $dev = (string) $r['dev'];
-    if (!isset($by_ch[$ch]))   $by_ch[$ch]   = ['n' => 0, 'saw' => 0, 'st' => 0, 'sub' => 0, 'cal' => 0, 'conv' => 0];
-    if (!isset($by_dev[$dev])) $by_dev[$dev] = ['n' => 0, 'saw' => 0, 'st' => 0, 'sub' => 0, 'cal' => 0, 'conv' => 0];
+    if (!isset($by_ch[$ch]))   $by_ch[$ch]   = $zero;
+    if (!isset($by_dev[$dev])) $by_dev[$dev] = $zero;
     foreach ($tot as $k => $v) {
       $tot[$k]          += (int) $r[$k];
       $by_ch[$ch][$k]   += (int) $r[$k];
@@ -1045,12 +1049,16 @@ function hf_la_tab_funnel(array $range) {
 
   /* ---- Main funnel ---- */
   hf_la_card_open(__('Lead funnel', 'hamersfix'), __('Each step also counts the sessions that reached a later step.', 'hamersfix'));
-  hf_la_render_flow([
+  $steps = [
     ['name' => __('Sessions', 'hamersfix'), 'n' => $tot['n'], 'note' => __('Visits with at least one page view', 'hamersfix')],
     ['name' => __('Saw a request form', 'hamersfix'), 'n' => $tot['saw'], 'note' => __('Hero, pre-footer or Contact page form scrolled into view', 'hamersfix')],
     ['name' => __('Started a form', 'hamersfix'), 'n' => $tot['st'], 'note' => __('Clicked into a form field', 'hamersfix')],
     ['name' => __('Submitted a form', 'hamersfix'), 'n' => $tot['sub'], 'note' => __('Form lead sent', 'hamersfix'), 'mod' => 'ok'],
-  ], $tot['n']);
+  ];
+  if ($tot['ty'] > 0 || (function_exists('hf_thanks_url') && hf_thanks_url() !== '')) {
+    $steps[] = ['name' => __('Reached the thank-you page', 'hamersfix'), 'n' => $tot['ty'], 'note' => __('The conversion Google Ads and GA4 count', 'hamersfix'), 'mod' => 'ok'];
+  }
+  hf_la_render_flow($steps, $tot['n']);
   echo '<ol class="hf-flow hf-flow--side">';
   printf(
     '<li class="hf-flow__step hf-flow__step--alt"><div class="hf-flow__name">%1$s<small>%2$s</small></div><div class="hf-flow__bar" aria-hidden="true"><span style="width:%3$s%%"></span></div><div class="hf-flow__n"><strong>%4$s</strong> <span class="hf-muted">%5$s</span></div></li>',

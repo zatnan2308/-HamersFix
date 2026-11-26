@@ -23,15 +23,16 @@ function hf_la_dashboard_styles($hook) {
   wp_enqueue_style('hf-leads-dashboard');
   wp_add_inline_style('hf-leads-dashboard', '
 #hf_leads_dashboard .hf-dash__kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px;padding:0;list-style:none}
-#hf_leads_dashboard .hf-dash__kpis li{margin:0;padding:10px 12px;border:1px solid #E2E6EA;border-radius:8px;background:#F5F7FA}
-#hf_leads_dashboard .hf-dash__kpis strong{display:block;font-size:24px;line-height:1.1;font-weight:700;color:#062B57}
-#hf_leads_dashboard .hf-dash__kpis li:first-child{border-top:3px solid #EE6B1F}
-#hf_leads_dashboard .hf-dash__kpis span{font-size:12px;color:#4A5560}
+#hf_leads_dashboard .hf-dash__kpis li{margin:0;padding:12px 14px;border:1px solid #E3E8EF;border-radius:12px;background:#fff}
+#hf_leads_dashboard .hf-dash__kpis strong{display:block;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.01em;color:#062B57;font-variant-numeric:tabular-nums}
+#hf_leads_dashboard .hf-dash__kpis li:first-child{background:#062B57;border-color:#062B57}
+#hf_leads_dashboard .hf-dash__kpis li:first-child strong,#hf_leads_dashboard .hf-dash__kpis li:first-child span{color:#fff}
+#hf_leads_dashboard .hf-dash__kpis span{font-size:12px;color:#5B6675}
 #hf_leads_dashboard .hf-dash__top{margin:0 0 10px;color:#2B3742}
 #hf_leads_dashboard .hf-dash__recent{margin:0 0 12px;padding:0;list-style:none;border-top:1px solid #EEF1F4}
 #hf_leads_dashboard .hf-dash__recent li{display:flex;justify-content:space-between;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid #EEF1F4}
 #hf_leads_dashboard .hf-dash__recent .hf-dash__meta{color:#6B7682;white-space:nowrap}
-#hf_leads_dashboard .hf-dash__new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#DCE9FA;color:#0B4F9A;font-size:11px;font-weight:600}
+#hf_leads_dashboard .hf-dash__new{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:#FDEBDD;color:#B4490F;font-size:11px;font-weight:600}
 #hf_leads_dashboard .hf-dash__links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
 ');
 }

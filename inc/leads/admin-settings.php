@@ -35,6 +35,7 @@ function hf_la_setting_labels() {
     'consent_text'   => __('SMS / consent text', 'hamersfix'),
     'terms_url'      => __('Terms URL', 'hamersfix'),
     'success_text'   => __('Success message', 'hamersfix'),
+    'thanks_redirect'       => __('Thank-you page redirect', 'hamersfix'),
     'track_enabled'         => __('Record site activity', 'hamersfix'),
     'events_retention_days' => __('Keep events for (days)', 'hamersfix'),
     'clarity_id'            => __('Microsoft Clarity project ID', 'hamersfix'),
@@ -105,8 +106,9 @@ function hf_la_sanitize_settings(array $in, array $old) {
   $success = sanitize_textarea_field($str('success_text'));
   $out['success_text'] = $success !== '' ? hf_leads_clip($success, 500) : $d['success_text'];
 
-  // Site activity tracking
-  $out['track_enabled'] = !empty($in['track_enabled']) ? 1 : 0;
+  // Thank-you page + site activity tracking
+  $out['thanks_redirect'] = !empty($in['thanks_redirect']) ? 1 : 0;
+  $out['track_enabled']   = !empty($in['track_enabled']) ? 1 : 0;
 
   $days = preg_replace('/\s+/', '', $str('events_retention_days'));
   if ($days === '') $out['events_retention_days'] = (int) $keep('events_retention_days');
@@ -223,6 +225,16 @@ function hf_la_setting_row($label, $for, $control, $help = '') {
   );
 }
 
+/** On / off switch for a 1 / 0 setting (escaped HTML). */
+function hf_la_switch($key, $on, $text) {
+  return sprintf(
+    '<label class="hf-switch" for="hf-set-%1$s"><input type="checkbox" name="hf_leads[%1$s]" id="hf-set-%1$s" value="1"%2$s><span class="hf-switch__ui" aria-hidden="true"></span><span class="hf-switch__text">%3$s</span></label>',
+    esc_attr($key),
+    checked((bool) $on, true, false),
+    esc_html($text)
+  );
+}
+
 function hf_la_text_input($key, $value, $placeholder = '', $class = 'regular-text', $type = 'text') {
   return sprintf(
     '<input type="%1$s" name="hf_leads[%2$s]" id="hf-set-%2$s" value="%3$s" class="%4$s" placeholder="%5$s" autocomplete="off" spellcheck="false">',
@@ -262,11 +274,7 @@ function hf_la_tab_settings() {
       hf_la_setting_row(
         __('Email notifications', 'hamersfix'),
         '',
-        sprintf(
-          '<label for="hf-set-notify_enabled"><input type="checkbox" name="hf_leads[notify_enabled]" id="hf-set-notify_enabled" value="1"%1$s> %2$s</label>',
-          checked(!empty($s['notify_enabled']), true, false),
-          esc_html__('Send an email when a new lead arrives', 'hamersfix')
-        )
+        hf_la_switch('notify_enabled', !empty($s['notify_enabled']), __('Send an email when a new lead arrives', 'hamersfix'))
       );
       hf_la_setting_row(
         __('Recipients', 'hamersfix'),
@@ -296,18 +304,45 @@ function hf_la_tab_settings() {
     </tbody></table>
     <?php hf_la_card_close(); ?>
 
+    <?php hf_la_card_open(__('Thank-you page', 'hamersfix'), __('Where a visitor lands after sending a request. Reaching it is the lead conversion.', 'hamersfix')); ?>
+    <table class="form-table" role="presentation"><tbody>
+      <?php
+      $ty_url = function_exists('hf_thanks_page_url') ? hf_thanks_page_url() : '';
+      $ty_id  = function_exists('hf_thanks_page_id') ? hf_thanks_page_id() : 0;
+      hf_la_setting_row(
+        __('After a request', 'hamersfix'),
+        '',
+        hf_la_switch('thanks_redirect', !empty($s['thanks_redirect']), __('Open the Thank-you page', 'hamersfix')),
+        esc_html__('Off: the form shows its “Request received” message in place, and the conversion is counted on that page instead.', 'hamersfix')
+      );
+      if ($ty_url !== '') {
+        $ty_html = sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer"><code>%2$s</code></a>', esc_url($ty_url), esc_html($ty_url));
+        if ($ty_id && current_user_can('edit_page', $ty_id)) {
+          $ty_html .= sprintf(' &nbsp; <a href="%1$s">%2$s</a>', esc_url(admin_url('post.php?post=' . $ty_id . '&action=edit')), esc_html__('Edit the page text', 'hamersfix'));
+        }
+      } else {
+        $ty_html = '<span class="hf-badge hf-badge--warn">' . esc_html__('No page uses the “Thank You” template yet', 'hamersfix') . '</span>';
+      }
+      hf_la_setting_row(
+        __('Page address', 'hamersfix'),
+        '',
+        $ty_html,
+        $ty_url !== ''
+          ? esc_html__('Conversions are counted once per request: the Google Ads conversion (label “form leads” above) and the GA4 generate_lead event fire when the visitor arrives here from the form — not on reloads or direct visits. In Google Ads you can also count it by URL (conversion → Website → “Page load”, URL contains the address above); use one of the two methods, not both, or leads are counted twice.', 'hamersfix')
+          : esc_html__('Create a page with the template “Thank You” (Pages → Add New → Template) — the theme normally creates it for you. Until then the form keeps its in-place message.', 'hamersfix')
+      );
+      ?>
+    </tbody></table>
+    <?php hf_la_card_close(); ?>
+
     <?php hf_la_card_open(__('Site activity tracking', 'hamersfix'), __('The site’s own anonymous visitor analytics behind the Behavior and Funnel tabs and the visitor journey on each lead.', 'hamersfix')); ?>
     <table class="form-table" role="presentation"><tbody>
       <?php
       hf_la_setting_row(
         __('Record site activity', 'hamersfix'),
         '',
-        sprintf(
-          '<label for="hf-set-track_enabled"><input type="checkbox" name="hf_leads[track_enabled]" id="hf-set-track_enabled" value="1"%1$s> %2$s</label>',
-          checked(!empty($s['track_enabled']), true, false),
-          esc_html__('Record page views, time on page, scroll depth, clicks and form steps', 'hamersfix')
-        ),
-        esc_html__('Random visitor / session IDs only — no names, no form contents. Logged-in editors and bots are never recorded. Turning this off also stops phone-click counting on the Calls tab.', 'hamersfix')
+        hf_la_switch('track_enabled', !empty($s['track_enabled']), __('Record page views, time on page, scroll depth, clicks and form steps', 'hamersfix')),
+        esc_html__('Random visitor / session IDs only — no names, no form contents. Logged-in editors and bots are never recorded. When this is off, phone clicks are still counted for the Calls tab (without visitor IDs).', 'hamersfix')
       );
       hf_la_setting_row(
         __('Keep events for', 'hamersfix'),
@@ -358,7 +393,7 @@ function hf_la_tab_settings() {
     </tbody></table>
     <?php hf_la_card_close(); ?>
 
-    <?php submit_button(__('Save settings', 'hamersfix')); ?>
+    <p class="hf-savebar"><button type="submit" class="hf-btn hf-btn--primary"><?php esc_html_e('Save settings', 'hamersfix'); ?></button></p>
   </form>
 
   <?php hf_la_card_open(__('Tools', 'hamersfix')); ?>

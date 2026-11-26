@@ -16,7 +16,11 @@
 
   var C = window.HF_TRACK || {};
   var AJAX = C.ajaxUrl || '/wp-admin/admin-ajax.php';
-  var ENABLED = C.enabled !== false && document.visibilityState !== 'prerender';
+  // "enabled" arrives as '1' / '0' (wp_localize_script casts scalars to strings).
+  // When it is off nothing is recorded except phone clicks, which feed the Calls tab.
+  var ON = !(C.enabled === false || C.enabled === 0 || C.enabled === '0' || C.enabled === '');
+  var LIVE = document.visibilityState !== 'prerender';
+  var ENABLED = ON && LIVE;
   var MAX_LABEL = 120;
 
   window.dataLayer = window.dataLayer || [];
@@ -85,7 +89,7 @@
 
   /* ---------------- queue + sending ---------------- */
   var queue = [];
-  var KEY_EVENTS = { call_click: 1, email_click: 1, lead_submit: 1, form_start: 1, form_abandon: 1, zip_check: 1, outbound_click: 1, form_error: 1 };
+  var KEY_EVENTS = { call_click: 1, email_click: 1, lead_submit: 1, lead_thanks: 1, form_start: 1, form_abandon: 1, zip_check: 1, outbound_click: 1, form_error: 1 };
 
   function mirror(type, loc, label, value) {
     var dl = { event: 'hf_' + type, hf_location: loc || '', hf_label: label || '' };
@@ -105,12 +109,12 @@
   }
 
   function send(batch) {
-    if (!ENABLED || !batch.length) return;
+    if (!LIVE || !batch.length) return;
     var fd = new FormData();
     fd.append('action', 'hf_track');
     fd.append('events', JSON.stringify(batch));
-    fd.append('vid', vid.id);
-    fd.append('sid', sess.id);
+    fd.append('vid', ON ? vid.id : '');
+    fd.append('sid', ON ? sess.id : '');
     fd.append('page_url', cleanUrl(window.location.href));
     fd.append('page_title', document.title.slice(0, 191));
     fd.append('page_type', C.pageType || '');
@@ -137,7 +141,7 @@
     value = (value === null || value === undefined || value === '') ? null : Math.round(Number(value));
     if (value !== null && !isFinite(value)) value = null;
     mirror(type, loc, label, value);
-    if (!ENABLED) return;
+    if (!LIVE || (!ON && type !== 'call_click')) return;
     queue.push({ t: type, l: loc, b: label, v: value, ts: Date.now() });
     touchSession();
     if ((opts && opts.now) || queue.length >= 40) flush();
@@ -147,7 +151,7 @@
     push: push,
     flush: flush,
     attrPayload: attrPayload,
-    ids: function () { return { vid: vid.id, sid: sess.id }; }
+    ids: function () { return ON ? { vid: vid.id, sid: sess.id } : { vid: '', sid: '' }; }
   };
   if (typeof window.clarity === 'function') {
     try {
@@ -199,10 +203,15 @@
   /* ---------------- sections seen ---------------- */
   if ('IntersectionObserver' in window) {
     var seen = {};
+    // "Seen" = 35% of the section is on screen, or — for sections taller than the
+    // screen (long card grids on phones can never show 35% of themselves) — the
+    // section fills at least half of the viewport.
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         var el = en.target;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (en.intersectionRatio < 0.35 && en.intersectionRect.height < vh * 0.5) return;
         var key = el.id || el.getAttribute('aria-labelledby') || '';
         if (!key || seen[key]) return;
         seen[key] = 1;
@@ -210,7 +219,7 @@
         var h = el.querySelector('h1, h2');
         push('section_view', key, h ? txt(h) : '');
       });
-    }, { threshold: 0.35 });
+    }, { threshold: [0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5] });
     Array.prototype.forEach.call(document.querySelectorAll('main section[id], main section[aria-labelledby], #request, #request-now'), function (el) { io.observe(el); });
   }
 

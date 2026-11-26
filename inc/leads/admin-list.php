@@ -7,6 +7,11 @@
  * export uses exactly the same filtered set. Bulk actions are processed on
  * load-{hook} by hf_la_process_bulk() (nonce "bulk-leads").
  *
+ * Columns: Lead (who + what they wrote) · Contact (phone + area) ·
+ * Request (appliance + which form, on which page) · Source (channel +
+ * campaign / keyword) · Received · Status. Row actions offer the usual next
+ * status in one click (New → Contacted → Booked → Completed).
+ *
  * @package HamersFix
  */
 
@@ -36,16 +41,13 @@ class HF_Leads_List_Table extends WP_List_Table {
 
   public function get_columns() {
     return [
-      'cb'      => '<input type="checkbox" />',
-      'date'    => __('Date', 'hamersfix'),
-      'name'    => __('Name', 'hamersfix'),
-      'phone'   => __('Phone', 'hamersfix'),
-      'service' => __('Appliance', 'hamersfix'),
-      'area'    => __('Area', 'hamersfix'),
-      'source'  => __('Source', 'hamersfix'),
-      'form'    => __('Form', 'hamersfix'),
-      'device'  => __('Device', 'hamersfix'),
-      'status'  => __('Status', 'hamersfix'),
+      'cb'       => '<input type="checkbox" />',
+      'name'     => __('Lead', 'hamersfix'),
+      'contact'  => __('Contact', 'hamersfix'),
+      'request'  => __('Request', 'hamersfix'),
+      'source'   => __('Source', 'hamersfix'),
+      'date'     => __('Received', 'hamersfix'),
+      'status'   => __('Status', 'hamersfix'),
     ];
   }
 
@@ -108,14 +110,14 @@ class HF_Leads_List_Table extends WP_List_Table {
     ];
     foreach (hf_lead_statuses() as $slug => $label) {
       $n = isset($this->hf_counts[$slug]) ? $this->hf_counts[$slug] : 0;
-      $views[$slug] = $this->view_link(hf_la_url(array_merge($base, ['lead_status' => $slug])), $label, $n, $cur === $slug);
+      $views['st-' . $slug] = $this->view_link(hf_la_url(array_merge($base, ['lead_status' => $slug])), $label, $n, $cur === $slug);
     }
     return $views;
   }
 
   private function view_link($url, $label, $n, $current, $title = '') {
     return sprintf(
-      '<a href="%1$s"%2$s%3$s>%4$s <span class="count">(%5$s)</span></a>',
+      '<a href="%1$s"%2$s%3$s>%4$s <span class="count">%5$s</span></a>',
       esc_url($url),
       $current ? ' class="current" aria-current="page"' : '',
       $title !== '' ? ' title="' . esc_attr($title) . '"' : '',
@@ -162,9 +164,13 @@ class HF_Leads_List_Table extends WP_List_Table {
   public function no_items() {
     $s        = $this->hf_state;
     $filtered = $s['service'] !== '' || $s['channel'] !== '' || $s['city'] !== '' || $s['device'] !== '' || $s['s'] !== '' || $s['lead_status'] !== '';
-    echo esc_html($filtered
-      ? __('No leads match these filters in this period.', 'hamersfix')
-      : __('No leads in this period. Try a longer date range.', 'hamersfix'));
+    printf(
+      '<div class="hf-noitems"><span class="dashicons dashicons-%1$s" aria-hidden="true"></span><p>%2$s</p></div>',
+      $filtered ? 'search' : 'email-alt',
+      esc_html($filtered
+        ? __('No leads match these filters in this period.', 'hamersfix')
+        : __('No leads in this period. Try a longer date range.', 'hamersfix'))
+    );
   }
 
   public function single_row($item) {
@@ -184,21 +190,12 @@ class HF_Leads_List_Table extends WP_List_Table {
     );
   }
 
-  public function column_date($item) {
-    $ts  = strtotime($item['created_at'] . ' UTC');
-    $ago = $ts ? sprintf(__('%s ago', 'hamersfix'), human_time_diff($ts, time())) : '';
-    return sprintf(
-      '<a class="hf-date" href="%1$s" title="%2$s"><strong>%3$s</strong><span>%4$s</span></a>',
-      esc_url(hf_la_lead_url($item['id'])),
-      esc_attr($ago),
-      esc_html(hf_leads_local_time($item['created_at'], 'M j, Y')),
-      esc_html(hf_leads_local_time($item['created_at'], 'g:i A'))
-    );
-  }
-
+  /** Who + what they wrote. */
   public function column_name($item) {
     $name = (string) $item['name'] !== '' ? $item['name'] : __('(no name)', 'hamersfix');
-    $out  = sprintf('<strong><a class="row-title" href="%1$s">%2$s</a></strong>', esc_url(hf_la_lead_url($item['id'])), esc_html($name));
+    $out  = hf_la_avatar($item['name']);
+    $out .= '<div class="hf-lead">';
+    $out .= sprintf('<strong><a class="row-title" href="%1$s">%2$s</a></strong>', esc_url(hf_la_lead_url($item['id'])), esc_html($name));
     if (trim((string) $item['notes']) !== '') {
       $out .= sprintf(
         ' <span class="dashicons dashicons-format-aside hf-has-notes" title="%1$s" aria-hidden="true"></span><span class="screen-reader-text">%1$s</span>',
@@ -206,28 +203,30 @@ class HF_Leads_List_Table extends WP_List_Table {
       );
     }
     if ((string) $item['message'] !== '') {
-      $out .= '<span class="hf-sub hf-msg">' . esc_html(hf_la_excerpt($item['message'], 90)) . '</span>';
+      $out .= '<span class="hf-sub hf-msg">' . esc_html(hf_la_excerpt($item['message'], 110)) . '</span>';
     }
-    return $out;
+    return $out . '</div>';
   }
 
   protected function handle_row_actions($item, $column_name, $primary) {
     if ($column_name !== $primary) return '';
     $id = (int) $item['id'];
+    $st = (string) $item['status'];
     $a  = [];
-    $a['view'] = sprintf('<a href="%1$s">%2$s</a>', esc_url(hf_la_lead_url($id)), esc_html__('View', 'hamersfix'));
-    if ($item['status'] !== 'spam') {
-      $a['spam'] = sprintf(
+    $a['view'] = sprintf('<a href="%1$s">%2$s</a>', esc_url(hf_la_lead_url($id)), esc_html__('Open', 'hamersfix'));
+
+    $next = hf_la_next_status($st);
+    if ($next !== '') {
+      $a['next'] = sprintf(
         '<a href="%1$s">%2$s</a>',
-        esc_url(hf_la_post_url('hf_lead_set_status', ['lead' => $id, 'status' => 'spam'], 'hf_lead_status_' . $id . '_spam')),
-        esc_html__('Mark as spam', 'hamersfix')
+        esc_url(hf_la_status_url($id, $next)),
+        esc_html(sprintf(__('Mark %s', 'hamersfix'), strtolower(hf_lead_label('statuses', $next))))
       );
+    }
+    if ($st !== 'spam') {
+      $a['spam'] = sprintf('<a href="%1$s">%2$s</a>', esc_url(hf_la_status_url($id, 'spam')), esc_html__('Spam', 'hamersfix'));
     } else {
-      $a['unspam'] = sprintf(
-        '<a href="%1$s">%2$s</a>',
-        esc_url(hf_la_post_url('hf_lead_set_status', ['lead' => $id, 'status' => 'new'], 'hf_lead_status_' . $id . '_new')),
-        esc_html__('Not spam', 'hamersfix')
-      );
+      $a['unspam'] = sprintf('<a href="%1$s">%2$s</a>', esc_url(hf_la_status_url($id, 'new')), esc_html__('Not spam', 'hamersfix'));
     }
     $a['delete'] = sprintf(
       '<a href="%1$s" class="submitdelete" onclick="%2$s">%3$s</a>',
@@ -238,50 +237,55 @@ class HF_Leads_List_Table extends WP_List_Table {
     return $this->row_actions($a);
   }
 
-  public function column_phone($item) {
-    if ((string) $item['phone'] === '') return '<span class="hf-muted">—</span>';
-    return sprintf('<a class="hf-tel" href="%1$s">%2$s</a>', esc_url(hf_la_tel_href($item['phone'])), esc_html($item['phone']));
+  /** Phone (tap to call) + area. */
+  public function column_contact($item) {
+    $out = (string) $item['phone'] === ''
+      ? '<span class="hf-muted">—</span>'
+      : sprintf('<a class="hf-tel" href="%1$s">%2$s</a>', esc_url(hf_la_tel_href($item['phone'])), esc_html($item['phone']));
+    return $out . '<span class="hf-sub">' . hf_la_area_html($item) . '</span>';
   }
 
-  public function column_service($item) {
-    return esc_html(hf_lead_label('services', (string) $item['service']));
-  }
-
-  public function column_area($item) {
-    return hf_la_area_html($item);
+  /** Appliance + which form on which page. */
+  public function column_request($item) {
+    $out  = '<span class="hf-svc">' . esc_html(hf_lead_label('services', (string) $item['service'])) . '</span>';
+    $form = hf_lead_label('form_locations', (string) $item['form_location']);
+    $page = '';
+    if ((string) $item['page_url'] !== '') {
+      $page = hf_la_ext_link($item['page_url'], hf_la_short_url($item['page_url'], 34));
+    }
+    $out .= '<span class="hf-sub">' . esc_html($form) . ($page !== '' ? ' · ' . $page : '') . '</span>';
+    return $out;
   }
 
   public function column_source($item) {
-    $out = sprintf(
-      '<span class="hf-chan hf-chan--%1$s">%2$s</span>',
-      esc_attr(sanitize_html_class((string) $item['channel'])),
-      esc_html(hf_lead_label('channels', (string) $item['channel']))
-    );
+    $out = hf_la_channel_chip($item['channel']);
     if ((string) $item['utm_campaign'] !== '') {
-      $out .= '<span class="hf-sub">' . esc_html__('Campaign:', 'hamersfix') . ' ' . esc_html(hf_la_excerpt($item['utm_campaign'], 40)) . '</span>';
+      $out .= '<span class="hf-sub" title="' . esc_attr__('Campaign', 'hamersfix') . '">' . esc_html(hf_la_excerpt($item['utm_campaign'], 40)) . '</span>';
     }
     if ((string) $item['utm_term'] !== '') {
-      $out .= '<span class="hf-sub">' . esc_html__('Keyword:', 'hamersfix') . ' ' . esc_html(hf_la_excerpt($item['utm_term'], 40)) . '</span>';
+      $out .= '<span class="hf-sub hf-kw" title="' . esc_attr__('Keyword', 'hamersfix') . '">“' . esc_html(hf_la_excerpt($item['utm_term'], 40)) . '”</span>';
     }
     return $out;
   }
 
-  public function column_form($item) {
-    $out = esc_html(hf_lead_label('form_locations', (string) $item['form_location']));
-    if ((string) $item['page_url'] !== '') {
-      $text = (string) $item['page_title'] !== '' ? $item['page_title'] : hf_la_short_url($item['page_url'], 40);
-      $link = hf_la_ext_link($item['page_url'], hf_la_excerpt($text, 40));
-      if ($link !== '') $out .= '<span class="hf-sub">' . $link . '</span>';
-    }
-    return $out;
-  }
-
-  public function column_device($item) {
-    $d    = (string) $item['device'];
-    $out  = sprintf('<span class="dashicons %1$s hf-dev-ico" aria-hidden="true"></span> %2$s', esc_attr(hf_la_device_icon($d)), esc_html(hf_la_device_label($d)));
-    $meta = implode(' · ', array_filter([(string) $item['os'], (string) $item['browser']]));
-    if ($meta !== '') $out .= '<span class="hf-sub">' . esc_html($meta) . '</span>';
-    return $out;
+  /** "2 hours ago" + exact local time + device. */
+  public function column_date($item) {
+    $ts    = strtotime($item['created_at'] . ' UTC');
+    $age   = $ts ? time() - $ts : 0;
+    $exact = hf_leads_local_time($item['created_at'], 'M j, Y · g:i A');
+    $main  = ($ts && $age < 7 * DAY_IN_SECONDS)
+      ? sprintf(__('%s ago', 'hamersfix'), human_time_diff($ts, time()))
+      : hf_leads_local_time($item['created_at'], 'M j, Y');
+    $d = (string) $item['device'];
+    return sprintf(
+      '<a class="hf-date" href="%1$s" title="%2$s"><strong>%3$s</strong><span>%4$s</span></a><span class="hf-sub hf-dev"><span class="dashicons %5$s hf-dev-ico" aria-hidden="true"></span>%6$s</span>',
+      esc_url(hf_la_lead_url($item['id'])),
+      esc_attr($exact),
+      esc_html($main),
+      esc_html(($ts && $age < 7 * DAY_IN_SECONDS) ? hf_leads_local_time($item['created_at'], 'M j · g:i A') : hf_leads_local_time($item['created_at'], 'g:i A')),
+      esc_attr(hf_la_device_icon($d)),
+      esc_html(implode(' · ', array_filter([hf_la_device_label($d), (string) $item['os']])))
+    );
   }
 
   public function column_status($item) {

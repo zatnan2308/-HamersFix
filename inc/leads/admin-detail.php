@@ -2,10 +2,11 @@
 /**
  * HamersFix — Leads admin: single-lead screen (admin.php?page=hf-leads&lead=ID).
  *
- * Panels: Contact · Request · Attribution · Device · Visitor journey, plus a
- * side card with the status dropdown + internal notes (→ admin-post
- * hf_lead_update) and Delete (→ admin-post hf_lead_delete). Everything stored
- * is visitor input: escaped.
+ * Header (who / what / when + Call · Text · Map), a status stepper (one click
+ * → admin-post hf_lead_set_status), then Request · Contact · Where it came
+ * from · Visitor journey, and a side column with status + internal notes
+ * (→ admin-post hf_lead_update), Device and Delete (→ admin-post
+ * hf_lead_delete). Everything stored is visitor input: escaped.
  *
  * Visitor journey: the site-activity events of the lead's visitor_id from 30
  * days before until 10 minutes after the lead (newest 200 shown, oldest
@@ -39,53 +40,130 @@ function hf_la_render_detail($id) {
   $lead = hf_la_get_lead($id);
   $ref  = wp_get_referer();
   $back = ($ref && strpos($ref, 'page=' . HF_LEADS_PAGE) !== false && strpos($ref, 'lead=') === false) ? $ref : hf_la_url();
-
-  printf(
-    '<p class="hf-back"><a href="%1$s"><span aria-hidden="true">←</span> %2$s</a></p>',
+  $back_html = sprintf(
+    '<p class="hf-back"><a href="%1$s"><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span>%2$s</a></p>',
     esc_url(remove_query_arg(['hf_notice', 'hf_n', 'hf_st'], $back)),
-    esc_html__('Back to leads', 'hamersfix')
+    esc_html__('All leads', 'hamersfix')
   );
 
   if (!$lead) {
-    echo '<h1>' . esc_html__('Lead not found', 'hamersfix') . '</h1>';
-    echo '<hr class="wp-header-end">';
+    echo $back_html; // escaped above
+    hf_la_page_head(__('Lead not found', 'hamersfix'));
     hf_la_render_notices();
-    echo '<p class="hf-empty">' . esc_html__('This lead does not exist or has been deleted.', 'hamersfix') . '</p>';
+    echo '<div class="hf-card hf-card--empty"><div class="hf-card__body"><p class="hf-empty__title">' . esc_html__('This lead does not exist or has been deleted.', 'hamersfix') . '</p></div></div>';
     return;
   }
 
-  $id   = (int) $lead['id'];
-  $name = (string) $lead['name'] !== '' ? $lead['name'] : __('(no name)', 'hamersfix');
-  $ts   = strtotime($lead['created_at'] . ' UTC');
+  $id     = (int) $lead['id'];
+  $name   = (string) $lead['name'] !== '' ? $lead['name'] : __('(no name)', 'hamersfix');
+  $ts     = strtotime($lead['created_at'] . ' UTC');
+  $status = (string) $lead['status'];
+  $phone  = (string) $lead['phone'];
+  $in     = ($lead['in_area'] === null || $lead['in_area'] === '') ? null : (int) $lead['in_area'];
+  $maps   = (string) $lead['address'] !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string) $lead['address']) : '';
 
+  /* ---- Header: who, what, when + one-tap actions ---- */
+  $meta   = [];
+  $meta[] = '<strong>' . esc_html(hf_lead_label('services', (string) $lead['service'])) . '</strong>';
+  if ((string) $lead['city'] !== '')     $meta[] = esc_html($lead['city'] . ((string) $lead['zip'] !== '' ? ' ' . $lead['zip'] : ''));
+  elseif ((string) $lead['zip'] !== '')  $meta[] = esc_html(sprintf(__('ZIP %s', 'hamersfix'), $lead['zip']));
+  $meta[] = esc_html(hf_leads_local_time($lead['created_at'], 'D, M j, Y · g:i A'))
+    . ($ts ? ' <span class="hf-muted">(' . esc_html(sprintf(__('%s ago', 'hamersfix'), human_time_diff($ts, time()))) . ')</span>' : '');
+  $meta[] = hf_la_channel_chip($lead['channel']);
+
+  echo $back_html; // escaped above
+  echo '<header class="hf-lead-head">';
+  echo hf_la_avatar($lead['name'], 'lg');
   printf(
-    '<h1 class="wp-heading-inline">%1$s</h1> %2$s',
-    esc_html(sprintf(__('Lead #%1$d — %2$s', 'hamersfix'), $id, $name)),
-    hf_la_status_pill($lead['status'])
+    '<div class="hf-lead-head__main"><h1 class="hf-lead-head__name">%1$s <span class="hf-lead-head__id">#%2$d</span> %3$s</h1><p class="hf-lead-head__meta">%4$s</p></div>',
+    esc_html($name),
+    $id,
+    hf_la_status_pill($status),
+    implode('<span class="hf-dot" aria-hidden="true">·</span>', $meta)
   );
-  echo '<hr class="wp-header-end">';
+  echo '<div class="hf-lead-head__actions">';
+  if ($phone !== '') {
+    printf(
+      '<a class="hf-btn hf-btn--cta" href="%1$s"><span class="dashicons dashicons-phone" aria-hidden="true"></span>%2$s</a>',
+      esc_url(hf_la_tel_href($phone)),
+      esc_html(sprintf(__('Call %s', 'hamersfix'), $phone))
+    );
+    printf(
+      '<a class="hf-btn" href="%1$s"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span>%2$s</a>',
+      esc_url(str_replace('tel:', 'sms:', hf_la_tel_href($phone)), ['sms']),
+      esc_html__('Text', 'hamersfix')
+    );
+  }
+  if ($maps !== '') {
+    printf(
+      '<a class="hf-btn" href="%1$s" target="_blank" rel="noopener noreferrer"><span class="dashicons dashicons-location" aria-hidden="true"></span>%2$s</a>',
+      esc_url($maps),
+      esc_html__('Map', 'hamersfix')
+    );
+  }
+  echo '</div></header><hr class="wp-header-end">';
   hf_la_render_notices();
+
+  /* ---- Status stepper: one click moves the lead along ---- */
+  $flow   = ['new', 'contacted', 'booked', 'completed'];
+  $pos    = array_search($status, $flow, true);
+  $labels = hf_lead_statuses();
+  echo '<nav class="hf-steps" aria-label="' . esc_attr__('Lead status', 'hamersfix') . '"><ol class="hf-steps__flow">';
+  foreach ($flow as $i => $st) {
+    $cls = $st === $status ? ' is-current' : (($pos !== false && $i < $pos) ? ' is-done' : '');
+    if ($st === $status) {
+      printf('<li class="hf-steps__step%1$s" aria-current="step"><span>%2$s</span></li>', $cls, esc_html($labels[$st]));
+    } else {
+      printf(
+        '<li class="hf-steps__step%1$s"><a href="%2$s" title="%3$s">%4$s</a></li>',
+        $cls,
+        esc_url(hf_la_status_url($id, $st)),
+        esc_attr(sprintf(__('Set status: %s', 'hamersfix'), $labels[$st])),
+        esc_html($labels[$st])
+      );
+    }
+  }
+  echo '</ol><div class="hf-steps__side">';
+  foreach (['lost', 'spam'] as $st) {
+    if ($st === $status) {
+      printf('<span class="hf-steps__alt is-current hf-steps__alt--%1$s">%2$s</span>', esc_attr($st), esc_html($labels[$st]));
+    } else {
+      printf(
+        '<a class="hf-steps__alt hf-steps__alt--%1$s" href="%2$s">%3$s</a>',
+        esc_attr($st),
+        esc_url(hf_la_status_url($id, $st)),
+        esc_html($st === 'spam' ? __('Mark as spam', 'hamersfix') : __('Mark as lost', 'hamersfix'))
+      );
+    }
+  }
+  echo '</div></nav>';
 
   echo '<div class="hf-detail"><div class="hf-detail__main">';
 
+  /* ---- Request (what the customer wrote comes first) ---- */
+  $message = trim((string) $lead['message']);
+  hf_la_card_open(__('Request', 'hamersfix'), '', 'wide');
+  if ($message !== '') echo '<blockquote class="hf-message">' . nl2br(esc_html($message)) . '</blockquote>';
+  hf_la_dl([
+    __('Appliance', 'hamersfix')    => esc_html(hf_lead_label('services', (string) $lead['service'])),
+    __('Submitted', 'hamersfix')    => esc_html(hf_leads_local_time($lead['created_at'], 'l, M j, Y g:i A')),
+    __('Last updated', 'hamersfix') => $lead['updated_at'] ? esc_html(hf_leads_local_time($lead['updated_at'], 'M j, Y g:i A')) : '',
+  ]);
+  hf_la_card_close();
+
   /* ---- Contact ---- */
-  $in = ($lead['in_area'] === null || $lead['in_area'] === '') ? null : (int) $lead['in_area'];
   if ($in === 1)      $in_html = '<span class="hf-badge hf-badge--ok">' . esc_html__('Yes — in service area', 'hamersfix') . '</span>';
   elseif ($in === 0)  $in_html = '<span class="hf-badge hf-badge--warn">' . esc_html__('No — outside service area', 'hamersfix') . '</span>';
   else                $in_html = '<span class="hf-badge">' . esc_html__('Unknown (no ZIP or city recognised)', 'hamersfix') . '</span>';
 
-  $phone_html = '';
-  if ((string) $lead['phone'] !== '') {
-    $phone_html = sprintf('<a class="hf-tel hf-tel--big" href="%1$s">%2$s</a>', esc_url(hf_la_tel_href($lead['phone'])), esc_html($lead['phone']));
-  }
-  $addr_html = hf_la_txt($lead['address']);
-  if ($addr_html !== '') {
-    $maps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string) $lead['address']);
+  $phone_html = $phone !== '' ? sprintf('<a class="hf-tel hf-tel--big" href="%1$s">%2$s</a>', esc_url(hf_la_tel_href($phone)), esc_html($phone)) : '';
+  $addr_html  = hf_la_txt($lead['address']);
+  if ($addr_html !== '' && $maps !== '') {
     $addr_html .= sprintf(' <a class="hf-small" href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>', esc_url($maps), esc_html__('Open in Google Maps', 'hamersfix'));
   }
   $contact = [
-    __('Name', 'hamersfix')    => hf_la_txt($lead['name']),
-    __('Phone', 'hamersfix')   => $phone_html,
+    __('Name', 'hamersfix')  => hf_la_txt($lead['name']),
+    __('Phone', 'hamersfix') => $phone_html,
   ];
   if ((string) $lead['email'] !== '') {
     $contact[__('Email', 'hamersfix')] = sprintf('<a href="%1$s">%2$s</a>', esc_url('mailto:' . sanitize_email($lead['email'])), esc_html($lead['email']));
@@ -97,20 +175,6 @@ function hf_la_render_detail($id) {
 
   hf_la_card_open(__('Contact', 'hamersfix'));
   hf_la_dl($contact);
-  hf_la_card_close();
-
-  /* ---- Request ---- */
-  $submitted = esc_html(hf_leads_local_time($lead['created_at'], 'l, M j, Y g:i A'));
-  if ($ts) $submitted .= ' <span class="hf-muted">(' . esc_html(sprintf(__('%s ago', 'hamersfix'), human_time_diff($ts, time()))) . ')</span>';
-  $message = trim((string) $lead['message']);
-
-  hf_la_card_open(__('Request', 'hamersfix'));
-  hf_la_dl([
-    __('Appliance', 'hamersfix')    => esc_html(hf_lead_label('services', (string) $lead['service'])),
-    __('Issue', 'hamersfix')        => $message !== '' ? '<div class="hf-message">' . nl2br(esc_html($message)) . '</div>' : '',
-    __('Submitted', 'hamersfix')    => $submitted,
-    __('Last updated', 'hamersfix') => $lead['updated_at'] ? esc_html(hf_leads_local_time($lead['updated_at'], 'M j, Y g:i A')) : '',
-  ]);
   hf_la_card_close();
 
   /* ---- Attribution ---- */
@@ -125,32 +189,19 @@ function hf_la_render_detail($id) {
   } elseif ((string) $lead['page_title'] !== '') {
     $page = esc_html($lead['page_title']);
   }
+  // Only the UTM tags that are actually set — five dashes tell nobody anything.
+  $attr = [__('Channel', 'hamersfix') => hf_la_channel_chip($lead['channel'])];
+  foreach (['utm_source' => __('Source', 'hamersfix'), 'utm_medium' => __('Medium', 'hamersfix'), 'utm_campaign' => __('Campaign', 'hamersfix'), 'utm_term' => __('Keyword', 'hamersfix'), 'utm_content' => __('Ad content', 'hamersfix')] as $k => $label) {
+    if ((string) $lead[$k] !== '') $attr[$label] = hf_la_txt($lead[$k]);
+  }
+  if ($click !== '') $attr[__('Click ID', 'hamersfix')] = $click;
+  $attr[__('Landing page', 'hamersfix')] = (string) $lead['landing_page'] !== '' ? hf_la_ext_link($lead['landing_page'], hf_la_short_url($lead['landing_page'], 80)) : '';
+  $attr[__('Referrer', 'hamersfix')]     = (string) $lead['referrer'] !== '' ? hf_la_ext_link($lead['referrer'], hf_la_short_url($lead['referrer'], 80)) : '';
+  $attr[__('Form', 'hamersfix')]         = esc_html(hf_lead_label('form_locations', (string) $lead['form_location']));
+  $attr[__('Submitted on', 'hamersfix')] = $page;
 
-  hf_la_card_open(__('Attribution', 'hamersfix'));
-  hf_la_dl([
-    __('Channel', 'hamersfix')       => '<strong>' . esc_html(hf_lead_label('channels', (string) $lead['channel'])) . '</strong>',
-    __('utm_source', 'hamersfix')    => hf_la_txt($lead['utm_source']),
-    __('utm_medium', 'hamersfix')    => hf_la_txt($lead['utm_medium']),
-    __('utm_campaign', 'hamersfix')  => hf_la_txt($lead['utm_campaign']),
-    __('utm_term', 'hamersfix')      => hf_la_txt($lead['utm_term']),
-    __('utm_content', 'hamersfix')   => hf_la_txt($lead['utm_content']),
-    __('Click ID', 'hamersfix')      => $click,
-    __('Landing page', 'hamersfix')  => (string) $lead['landing_page'] !== '' ? hf_la_ext_link($lead['landing_page'], hf_la_short_url($lead['landing_page'], 80)) : '',
-    __('Referrer', 'hamersfix')      => (string) $lead['referrer'] !== '' ? hf_la_ext_link($lead['referrer'], hf_la_short_url($lead['referrer'], 80)) : '',
-    __('Form', 'hamersfix')          => esc_html(hf_lead_label('form_locations', (string) $lead['form_location'])),
-    __('Submitted on', 'hamersfix')  => $page,
-  ]);
-  hf_la_card_close();
-
-  /* ---- Device ---- */
-  hf_la_card_open(__('Device', 'hamersfix'));
-  hf_la_dl([
-    __('Device', 'hamersfix')          => sprintf('<span class="dashicons %1$s hf-dev-ico" aria-hidden="true"></span> %2$s', esc_attr(hf_la_device_icon($lead['device'])), esc_html(hf_la_device_label((string) $lead['device']))),
-    __('Operating system', 'hamersfix') => hf_la_txt($lead['os']),
-    __('Browser', 'hamersfix')         => hf_la_txt($lead['browser']),
-    __('User agent', 'hamersfix')      => (string) $lead['user_agent'] !== '' ? '<code class="hf-code hf-code--ua">' . esc_html($lead['user_agent']) . '</code>' : '',
-    __('IP (anonymised)', 'hamersfix') => hf_la_txt($lead['ip']),
-  ]);
+  hf_la_card_open(__('Where it came from', 'hamersfix'));
+  hf_la_dl($attr);
   hf_la_card_close();
 
   /* ---- Visitor journey ---- */
@@ -158,63 +209,52 @@ function hf_la_render_detail($id) {
 
   echo '</div><aside class="hf-detail__side">';
 
-  /* ---- Manage ---- */
+  /* ---- Follow-up ---- */
   hf_la_card_open(__('Follow-up', 'hamersfix'), '', 'accent');
-  if ((string) $lead['phone'] !== '') {
-    printf(
-      '<p><a class="button button-primary hf-btn-call" href="%1$s"><span class="dashicons dashicons-phone" aria-hidden="true"></span> %2$s</a></p>',
-      esc_url(hf_la_tel_href($lead['phone'])),
-      esc_html(sprintf(__('Call %s', 'hamersfix'), $lead['phone']))
-    );
-  }
   ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-manage">
     <input type="hidden" name="action" value="hf_lead_update">
     <input type="hidden" name="lead" value="<?php echo (int) $id; ?>">
     <?php wp_nonce_field('hf_lead_update_' . $id); ?>
-    <p>
-      <label for="hf-lead-status"><strong><?php esc_html_e('Status', 'hamersfix'); ?></strong></label><br>
+    <p class="hf-field">
+      <label for="hf-lead-status"><?php esc_html_e('Status', 'hamersfix'); ?></label>
       <select name="status" id="hf-lead-status">
         <?php foreach (hf_lead_statuses() as $slug => $label) : ?>
           <option value="<?php echo esc_attr($slug); ?>"<?php selected($lead['status'], $slug); ?>><?php echo esc_html($label); ?></option>
         <?php endforeach; ?>
       </select>
     </p>
-    <p>
-      <label for="hf-lead-notes"><strong><?php esc_html_e('Internal notes', 'hamersfix'); ?></strong></label>
+    <p class="hf-field">
+      <label for="hf-lead-notes"><?php esc_html_e('Internal notes', 'hamersfix'); ?></label>
       <textarea name="notes" id="hf-lead-notes" rows="8" class="large-text" placeholder="<?php esc_attr_e('Call outcome, quote, appointment time…', 'hamersfix'); ?>"><?php echo esc_textarea((string) $lead['notes']); ?></textarea>
       <span class="description"><?php esc_html_e('Only visible to your team in the admin.', 'hamersfix'); ?></span>
     </p>
-    <?php submit_button(__('Save', 'hamersfix'), 'primary', 'submit', false); ?>
+    <button type="submit" class="hf-btn hf-btn--primary hf-btn--block"><?php esc_html_e('Save status and notes', 'hamersfix'); ?></button>
   </form>
   <?php
   hf_la_card_close();
 
-  /* ---- Danger zone ---- */
-  hf_la_card_open(__('Remove', 'hamersfix'));
-  if ($lead['status'] !== 'spam') {
-    printf(
-      '<p><a class="button" href="%1$s">%2$s</a></p>',
-      esc_url(hf_la_post_url('hf_lead_set_status', ['lead' => $id, 'status' => 'spam'], 'hf_lead_status_' . $id . '_spam')),
-      esc_html__('Mark as spam', 'hamersfix')
-    );
-  } else {
-    printf(
-      '<p><a class="button" href="%1$s">%2$s</a></p>',
-      esc_url(hf_la_post_url('hf_lead_set_status', ['lead' => $id, 'status' => 'new'], 'hf_lead_status_' . $id . '_new')),
-      esc_html__('Not spam — move back to New', 'hamersfix')
-    );
+  /* ---- Device ---- */
+  hf_la_card_open(__('Device', 'hamersfix'));
+  hf_la_dl([
+    __('Device', 'hamersfix')          => sprintf('<span class="dashicons %1$s hf-dev-ico" aria-hidden="true"></span> %2$s', esc_attr(hf_la_device_icon($lead['device'])), esc_html(implode(' · ', array_filter([hf_la_device_label((string) $lead['device']), (string) $lead['os'], (string) $lead['browser']])))),
+    __('IP (anonymised)', 'hamersfix') => hf_la_txt($lead['ip']),
+  ]);
+  if ((string) $lead['user_agent'] !== '') {
+    echo '<details class="hf-more"><summary>' . esc_html__('User agent', 'hamersfix') . '</summary><code class="hf-code hf-code--ua">' . esc_html($lead['user_agent']) . '</code></details>';
   }
+  hf_la_card_close();
+
+  /* ---- Danger zone ---- */
   $confirm = 'return confirm(' . wp_json_encode(__('Delete this lead permanently? This cannot be undone.', 'hamersfix')) . ');';
   ?>
-  <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="<?php echo esc_attr($confirm); ?>">
+  <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-danger" onsubmit="<?php echo esc_attr($confirm); ?>">
     <input type="hidden" name="action" value="hf_lead_delete">
     <input type="hidden" name="lead" value="<?php echo (int) $id; ?>">
     <?php wp_nonce_field('hf_lead_delete_' . $id); ?>
-    <button type="submit" class="button hf-btn-delete"><?php esc_html_e('Delete lead', 'hamersfix'); ?></button>
+    <button type="submit" class="hf-btn hf-btn--danger"><span class="dashicons dashicons-trash" aria-hidden="true"></span><?php esc_html_e('Delete this lead', 'hamersfix'); ?></button>
   </form>
   <?php
-  hf_la_card_close();
 
   echo '</aside></div>';
 }
@@ -338,6 +378,8 @@ function hf_la_journey_detail(array $e) {
     case 'lead_submit':
       return '<strong>' . sprintf(esc_html__('Submitted the %s', 'hamersfix'), $form($loc)) . '</strong>'
         . ($lab !== '' ? ' — ' . esc_html(hf_lead_label('services', $lab)) : '');
+    case 'lead_thanks':
+      return '<strong>' . esc_html__('Reached the thank-you page', 'hamersfix') . '</strong> <span class="hf-muted">' . esc_html__('— conversion counted (Google Ads / GA4)', 'hamersfix') . '</span>';
     case 'copy':
       $what = ['phone' => __('the phone number', 'hamersfix'), 'email' => __('an email address', 'hamersfix'), 'text' => __('some text', 'hamersfix')];
       return sprintf(esc_html__('Copied %1$s in the %2$s', 'hamersfix'), esc_html(isset($what[$lab]) ? $what[$lab] : ($lab !== '' ? $lab : __('something', 'hamersfix'))), $area($loc));
@@ -481,7 +523,7 @@ function hf_la_render_journey(array $lead) {
     $prev_url = $url;
 
     $cls = [];
-    if (in_array($type, ['lead_submit', 'call_click'], true)) $cls[] = 'is-key';
+    if (in_array($type, ['lead_submit', 'lead_thanks', 'call_click'], true)) $cls[] = 'is-key';
     if (in_array($type, ['form_error', 'form_abandon'], true)) $cls[] = 'is-warn';
     if ($lead_done) $cls[] = 'is-after';
 

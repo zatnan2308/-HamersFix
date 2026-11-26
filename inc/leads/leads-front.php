@@ -21,9 +21,11 @@ add_action('wp_enqueue_scripts', function () {
   wp_enqueue_script('hf-lead-form', HF_URI . '/assets/js/lead-form.js', ['hf-track'], HF_VERSION, true);
 
   $ads_id = strtoupper(trim((string) hf_leads_settings('ads_id')));
+  $is_thanks = is_page_template('template-thank-you.php');
   wp_localize_script('hf-track', 'HF_TRACK', [
     'ajaxUrl'      => admin_url('admin-ajax.php'),
-    'enabled'      => (bool) hf_leads_settings('track_enabled'),
+    // 1 / 0, not a boolean: wp_localize_script() turns false into '' and the script could not tell "off".
+    'enabled'      => hf_leads_settings('track_enabled') ? 1 : 0,
     'pageType'     => hf_page_type(),
     'adsId'        => preg_match('/^AW-\d+$/', $ads_id) ? $ads_id : '',
     'adsCallLabel' => trim((string) hf_leads_settings('ads_label_call')),
@@ -36,6 +38,12 @@ add_action('wp_enqueue_scripts', function () {
     'adsId'        => preg_match('/^AW-\d+$/', $ads_id) ? $ads_id : '',
     'adsLeadLabel' => trim((string) hf_leads_settings('ads_label_lead')),
     'adsCallLabel' => trim((string) hf_leads_settings('ads_label_call')),
+    // "Thank you" page: where a successful request lands ('' = stay on the page) and whether
+    // this page is it (the lead conversion is counted there, once per request).
+    'homeUrl'      => home_url('/'),
+    'thanksUrl'    => hf_thanks_url(),
+    'isThanks'     => $is_thanks ? 1 : 0,
+    'services'     => $is_thanks ? hf_lead_services() : [],
     'i18n'         => [
       'today'       => __('Today', 'hamersfix'),
       'openToday'   => __('Open today', 'hamersfix'),
@@ -113,6 +121,73 @@ add_action('wp_body_open', function () {
 });
 
 /* ----------------------------------------------------------------
+ * "Thank you" page (template-thank-you.php)
+ *
+ * A successful request redirects here; reaching it is the lead conversion
+ * (Google Ads / GA4 event fired once per request by lead-form.js, and a
+ * plain page view Google Ads can also count by URL). Kept out of search
+ * results and the sitemap.
+ * ---------------------------------------------------------------- */
+
+/** ID of the published page that uses the Thank You template (0 = none). */
+function hf_thanks_page_id() {
+  static $id = null;
+  if ($id !== null) return $id;
+  $ids = get_posts([
+    'post_type'      => 'page',
+    'post_status'    => 'publish',
+    'numberposts'    => 1,
+    'fields'         => 'ids',
+    'meta_key'       => '_wp_page_template',
+    'meta_value'     => 'template-thank-you.php',
+    'orderby'        => 'ID',
+    'order'          => 'ASC',
+    'no_found_rows'  => true,
+    'suppress_filters' => true,
+  ]);
+  $id = $ids ? (int) $ids[0] : 0;
+  return $id;
+}
+
+/** Permalink of the Thank You page, even when the redirect is switched off ('' = no such page). */
+function hf_thanks_page_url() {
+  $id = hf_thanks_page_id();
+  return $id ? (string) get_permalink($id) : '';
+}
+
+/** Where a successful request goes: the Thank You page, or '' to keep the inline message. */
+function hf_thanks_url() {
+  return hf_leads_settings('thanks_redirect') ? hf_thanks_page_url() : '';
+}
+
+/** Built-in "What happens next" steps of the Thank You page (overridable per page in ACF). */
+function hf_thanks_default_steps() {
+  return [
+    ['title' => __('We call you back', 'hamersfix'), 'text' => __('A dispatcher calls the number you left to confirm the appliance, the issue and your address.', 'hamersfix'), 'time' => __('During business hours', 'hamersfix')],
+    ['title' => __('We agree on a visit', 'hamersfix'), 'text' => __('You pick an arrival window that works for you — same-day when a technician is free in your area.', 'hamersfix'), 'time' => __('Same-day when available', 'hamersfix')],
+    ['title' => __('Diagnosis and a written quote', 'hamersfix'), 'text' => __('The technician finds the fault and gives you a flat-rate quote. Nothing is repaired until you approve it.', 'hamersfix'), 'time' => __('You approve before any work', 'hamersfix')],
+  ];
+}
+
+add_filter('wp_robots', function ($robots) {
+  if (is_page_template('template-thank-you.php')) {
+    $robots = is_array($robots) ? $robots : [];
+    unset($robots['max-image-preview'], $robots['index'], $robots['follow']);
+    $robots['noindex']  = true;
+    $robots['nofollow'] = true;
+  }
+  return $robots;
+});
+
+add_filter('wp_sitemaps_posts_query_args', function ($args, $post_type) {
+  if ($post_type === 'page') {
+    $id = hf_thanks_page_id();
+    if ($id) $args['post__not_in'] = array_merge(isset($args['post__not_in']) ? (array) $args['post__not_in'] : [], [$id]);
+  }
+  return $args;
+}, 10, 2);
+
+/* ----------------------------------------------------------------
  * Template helpers
  * ---------------------------------------------------------------- */
 
@@ -126,6 +201,7 @@ function hf_page_type() {
     'template-commercial.php' => 'commercial', 'template-about.php' => 'about', 'template-brands.php' => 'brands',
     'template-contact.php' => 'contact', 'template-service-areas.php' => 'service-areas',
     'template-services.php' => 'services', 'template-reviews.php' => 'reviews',
+    'template-thank-you.php' => 'thank-you',
   ];
   foreach ($map as $tpl => $type) if (is_page_template($tpl)) return $type;
   return is_singular() ? 'page' : 'other';

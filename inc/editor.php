@@ -87,6 +87,7 @@ function hf_classic_editor_templates() {
     'template-reviews.php',
     'template-deep-cleaning.php',
     'template-air-vent.php',
+    'template-thank-you.php',
   ];
 }
 

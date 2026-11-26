@@ -662,8 +662,15 @@ function hf_la_leads_filter_sql(array $state, array &$w, array &$p) {
   }
   if ($state['s'] !== '') {
     $like = '%' . $wpdb->esc_like($state['s']) . '%';
-    $or   = ['name LIKE %s', 'phone LIKE %s', 'address LIKE %s', 'message LIKE %s'];
-    array_push($p, $like, $like, $like, $like);
+    $or   = [];
+    foreach (['name', 'phone', 'address', 'message', 'city', 'zip', 'notes', 'utm_campaign', 'utm_term'] as $c) { // hard-coded column names
+      $or[] = "{$c} LIKE %s";
+      $p[]  = $like;
+    }
+    if (preg_match('/^#?(\d{1,10})$/', trim($state['s']), $m)) { // "#128" or "128" → that lead
+      $or[] = 'id = %d';
+      $p[]  = (int) $m[1];
+    }
     $digits = preg_replace('/\D+/', '', $state['s']);
     if (strlen($digits) >= 3) { // "7706014241" should find "(770) 601-4241"
       $or[] = 'REPLACE(REPLACE(REPLACE(REPLACE(phone, %s, %s), %s, %s), %s, %s), %s, %s) LIKE %s';
@@ -743,9 +750,12 @@ function hf_la_delete_ids(array $ids) {
 
 /** Non-spam "new" leads (menu bubble). */
 function hf_la_new_count() {
+  static $n = null;
+  if ($n !== null) return $n;
   global $wpdb;
   hf_la_ready();
-  return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . hf_leads_table() . ' WHERE status = %s', 'new'));
+  $n = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . hf_leads_table() . ' WHERE status = %s', 'new'));
+  return $n;
 }
 
 /* ================================================================
@@ -818,6 +828,46 @@ function hf_la_status_pill($status) {
   );
 }
 
+/** Initials circle for a lead name (escaped HTML). Colour is stable per name. */
+function hf_la_avatar($name, $mod = '') {
+  $name  = trim((string) $name);
+  $clean = trim((string) preg_replace('/[^\p{L}\p{N}\s\'-]+/u', ' ', wp_strip_all_tags($name)));
+  $parts = preg_split('/\s+/u', $clean, -1, PREG_SPLIT_NO_EMPTY);
+  $first = function ($w) { return function_exists('mb_substr') ? mb_strtoupper(mb_substr($w, 0, 1)) : strtoupper(substr($w, 0, 1)); };
+  $ini   = '';
+  if ($parts) {
+    $ini = $first($parts[0]);
+    if (count($parts) > 1) $ini .= $first($parts[count($parts) - 1]);
+  }
+  return sprintf(
+    '<span class="hf-avatar hf-avatar--c%1$d%2$s" aria-hidden="true">%3$s</span>',
+    $name !== '' ? (abs(crc32(strtolower($name))) % 6) + 1 : 0,
+    $mod !== '' ? ' hf-avatar--' . esc_attr($mod) : '',
+    $ini !== '' ? esc_html($ini) : '?'
+  );
+}
+
+/** Channel as a chip with a coloured dot (escaped HTML). */
+function hf_la_channel_chip($channel) {
+  $channel = (string) $channel;
+  return sprintf(
+    '<span class="hf-chan hf-chan--%1$s">%2$s</span>',
+    esc_attr(sanitize_html_class($channel, 'unknown')),
+    esc_html(hf_lead_label('channels', $channel))
+  );
+}
+
+/** The usual next status after $status ('' when there is none). */
+function hf_la_next_status($status) {
+  $next = ['new' => 'contacted', 'contacted' => 'booked', 'booked' => 'completed'];
+  return isset($next[$status]) ? $next[$status] : '';
+}
+
+/** Nonce URL that sets one lead's status (handled by hf_la_handle_set_status). */
+function hf_la_status_url($id, $status) {
+  return hf_la_post_url('hf_lead_set_status', ['lead' => (int) $id, 'status' => $status], 'hf_lead_status_' . (int) $id . '_' . $status);
+}
+
 function hf_la_device_label($d) {
   $map = ['mobile' => __('Mobile', 'hamersfix'), 'desktop' => __('Desktop', 'hamersfix'), 'tablet' => __('Tablet', 'hamersfix')];
   return isset($map[$d]) ? $map[$d] : ($d !== '' ? ucfirst((string) $d) : __('Unknown', 'hamersfix'));
@@ -867,6 +917,7 @@ function hf_la_call_location_label($slug) {
     'request-band'  => __('Request band', 'hamersfix'),
     'topline'       => __('Top info bar', 'hamersfix'),
     'mobile-bar'    => __('Mobile bottom bar', 'hamersfix'),
+    'thank-you'     => __('Thank-you page', 'hamersfix'),
     'other'         => __('Other phone links (untagged)', 'hamersfix'),
   ];
   $slug = (string) $slug;
@@ -992,16 +1043,23 @@ function hf_la_render_page() {
   $tab   = hf_la_current_tab();
   $range = hf_la_range();
 
-  echo '<h1 class="wp-heading-inline">' . esc_html__('Leads', 'hamersfix') . '</h1>';
+  $new     = hf_la_new_count();
+  $actions = '';
   if ($tab === 'leads') {
-    $export = hf_la_post_url('hf_leads_export', array_merge(hf_la_range_args($range), hf_la_list_state()), 'hf_leads_export');
-    printf(
-      ' <a href="%1$s" class="page-title-action">%2$s</a>',
+    $export  = hf_la_post_url('hf_leads_export', array_merge(hf_la_range_args($range), hf_la_list_state()), 'hf_leads_export');
+    $actions = sprintf(
+      '<a href="%1$s" class="hf-btn"><span class="dashicons dashicons-download" aria-hidden="true"></span>%2$s</a>',
       esc_url($export),
       esc_html__('Export CSV', 'hamersfix')
     );
   }
-  echo '<hr class="wp-header-end">';
+  hf_la_page_head(
+    __('Leads', 'hamersfix'),
+    $new > 0
+      ? sprintf(_n('%s new request is waiting for a call back', '%s new requests are waiting for a call back', $new, 'hamersfix'), number_format_i18n($new))
+      : __('Requests from the website forms, where they come from and what visitors do on the site', 'hamersfix'),
+    $actions
+  );
 
   hf_la_render_notices();
   hf_la_render_tabs($tab, $range);
@@ -1023,8 +1081,40 @@ function hf_la_render_page() {
   echo '</div>';
 }
 
+/**
+ * Screen header: brand mark, title, one line of context, actions on the right.
+ * The <hr class="wp-header-end"> tells WordPress where to drop admin notices.
+ * @param string $actions_html pre-escaped HTML
+ */
+function hf_la_page_head($title, $sub = '', $actions_html = '') {
+  printf(
+    '<header class="hf-top"><div class="hf-top__brand"><span class="hf-top__logo dashicons dashicons-megaphone" aria-hidden="true"></span><div><h1 class="hf-top__title">%1$s</h1>%2$s</div></div>%3$s</header><hr class="wp-header-end">',
+    esc_html($title),
+    $sub !== '' ? '<p class="hf-top__sub">' . esc_html($sub) . '</p>' : '',
+    $actions_html !== '' ? '<div class="hf-top__actions">' . $actions_html . '</div>' : ''
+  );
+}
+
+/** Dashicon per tab. */
+function hf_la_tab_icons() {
+  return [
+    'leads'     => 'dashicons-list-view',
+    'overview'  => 'dashicons-chart-bar',
+    'sources'   => 'dashicons-share',
+    'locations' => 'dashicons-location',
+    'devices'   => 'dashicons-smartphone',
+    'services'  => 'dashicons-admin-tools',
+    'calls'     => 'dashicons-phone',
+    'behavior'  => 'dashicons-visibility',
+    'funnel'    => 'dashicons-filter',
+    'settings'  => 'dashicons-admin-generic',
+  ];
+}
+
 function hf_la_render_tabs($current, array $range) {
-  echo '<nav class="nav-tab-wrapper hf-tabs" aria-label="' . esc_attr__('Leads sections', 'hamersfix') . '">';
+  $icons = hf_la_tab_icons();
+  $new   = hf_la_new_count();
+  echo '<nav class="hf-nav" aria-label="' . esc_attr__('Leads sections', 'hamersfix') . '">';
   foreach (hf_la_tabs() as $slug => $label) {
     if ($slug === 'settings' && !current_user_can(hf_la_admin_cap())) continue;
     $args = $slug === 'settings'
@@ -1032,11 +1122,16 @@ function hf_la_render_tabs($current, array $range) {
       : array_merge(['tab' => $slug === 'leads' ? '' : $slug], hf_la_range_args($range));
     $on = $slug === $current;
     printf(
-      '<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+      '<a href="%1$s" class="hf-nav__link hf-nav__link--%2$s%3$s"%4$s><span class="dashicons %5$s" aria-hidden="true"></span>%6$s%7$s</a>',
       esc_url(hf_la_url($args)),
-      $on ? ' nav-tab-active' : '',
+      esc_attr($slug),
+      $on ? ' is-active' : '',
       $on ? ' aria-current="page"' : '',
-      esc_html($label)
+      esc_attr(isset($icons[$slug]) ? $icons[$slug] : 'dashicons-marker'),
+      esc_html($label),
+      ($slug === 'leads' && $new > 0)
+        ? sprintf('<span class="hf-nav__count" title="%1$s">%2$s</span>', esc_attr(sprintf(_n('%s new lead', '%s new leads', $new, 'hamersfix'), number_format_i18n($new))), esc_html(number_format_i18n($new)))
+        : ''
     );
   }
   echo '</nav>';
