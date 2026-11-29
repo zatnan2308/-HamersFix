@@ -61,12 +61,11 @@ function hf_service_defaults() {
       'side_meta' => 'Click your city for local info',
       'side_note' => 'we may still cover you, and if not we\'ll refer a trusted partner.',
     ],
-    // Headings only. The rating and the review count come from Theme Settings →
-    // Google rating ({rating} / {count}); testimonials are added per service — real ones only.
+    // Headings only — the section appears once the service has testimonials (real
+    // ones only). The rating and the review count come from Theme Settings → Google rating.
     'reviews' => [
-      'eyebrow'  => 'Google reviews',
-      'h2'       => '{rating} stars from {count} customers on Google', // rating summary without cards
-      'h2_cards' => 'What customers say',                              // once the service has testimonials
+      'eyebrow' => 'Google reviews',
+      'h2'      => 'What customers say',
     ],
     'faq' => [
       'eyebrow' => 'FAQ',

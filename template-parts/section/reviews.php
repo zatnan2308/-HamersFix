@@ -1,14 +1,15 @@
 <?php
 /**
  * Home section — Reviews (rating summary + testimonial cards).
- * The numbers come from Theme Settings → Google rating; the cards are the home
- * page's own "Testimonials" rows. With neither, the section is not printed.
+ * Printed only when the home page has its own "Testimonials" rows; until then
+ * the rating lives in the hero badge alone. The numbers come from Theme
+ * Settings → Google rating.
  * @package HamersFix
  */
 if (!defined('ABSPATH')) exit;
 
 $hf_cards = hf_review_cards(hf_home_rows('reviews', []));
-if (!hf_reviews_agg() && !$hf_cards) return;
+if (!$hf_cards) return;
 ?>
 <section class="s s--bg" id="reviews" aria-labelledby="rev-h">
   <div class="s__head">

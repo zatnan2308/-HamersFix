@@ -2,9 +2,9 @@
 /**
  * Template Name: Reviews
  *
- * Rating summary + testimonial grid. The rating and the review count come from
- * Theme Settings → Google rating (inc/reviews.php); the cards are this page's
- * own "Testimonials" rows — real reviews only, the theme ships none.
+ * Hero with the Google badge; below it, once this page has "Testimonials" rows,
+ * the rating summary + the cards. The rating and the review count come from
+ * Theme Settings → Google rating (inc/reviews.php); the theme ships no reviews.
  *
  * @package HamersFix
  */
@@ -33,10 +33,11 @@ $intro    = hf_reviews_text(hf_pg('reviews_intro', hf_d('home', 'reviews_intro')
       <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_pg('hero_eyebrow', $d['hero']['eyebrow'])); ?></span>
       <h1 id="hero-h"><?php echo hf_kses_inline(hf_pg('hero_h1', $d['hero']['h1'])); ?></h1>
       <p class="lede"><?php echo esc_html(hf_pg('hero_lede', $d['hero']['lede'])); ?></p>
+      <?php echo hf_google_badge('hero'); /* escaped inside */ ?>
     </div>
   </section>
 
-  <?php if (hf_reviews_agg() || $cards) : // nothing real to show yet → hero only ?>
+  <?php if ($cards) : // no testimonials yet → the hero (with the Google badge) only ?>
   <!-- 2 · RATING SUMMARY + REVIEWS -->
   <section class="s" id="reviews" aria-labelledby="rev-h">
     <div class="s__head">

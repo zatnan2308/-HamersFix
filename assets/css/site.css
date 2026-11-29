@@ -318,7 +318,6 @@ body { background: #fff; color: var(--ink-900); }
   display: flex; align-items: center; gap: 32px;
   margin-bottom: 32px; flex-wrap: wrap;
 }
-.agg:last-child { margin-bottom: 0; }   /* rating summary without review cards under it */
 .agg__score { font: 800 72px/1 var(--ff-disp); color: var(--ink-900); letter-spacing: -.02em; }
 /* grey stars with the gold ones laid over them, as wide as the rating (4.9 → 98%) */
 .agg__meta .stars { position: relative; display: inline-block; color: var(--line-300); font-size: 22px; letter-spacing: 1px; white-space: nowrap; }

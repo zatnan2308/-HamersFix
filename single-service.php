@@ -272,12 +272,12 @@ while (have_posts()) :
 
   <?php
   /* ── 6 · REVIEWS ──────────────────────────────────────────── */
-  // Shown when this service has its own (real) testimonials; the reference
-  // service also shows the bare rating summary. The rating and the review count
-  // are the site-wide Google numbers (inc/reviews.php) — no per-appliance counts.
+  // Shown once this service has its own (real) testimonials; until then the
+  // rating lives in the hero badge alone. The rating and the review count are
+  // the site-wide Google numbers (inc/reviews.php) — no per-appliance counts.
   $rev_cards = hf_review_cards(hf_svc_rows('reviews', [], $pid));
-  if ($rev_cards || ($is_ref && hf_reviews_agg())) :
-    $rev_h2    = hf_reviews_text(hf_svc('reviews_h2', $sd['reviews'][$rev_cards ? 'h2_cards' : 'h2'], $pid), $sd['reviews']['h2_cards']);
+  if ($rev_cards) :
+    $rev_h2    = hf_reviews_text(hf_svc('reviews_h2', $sd['reviews']['h2'], $pid), $sd['reviews']['h2']);
     $rev_intro = hf_reviews_text(hf_svc('reviews_intro', hf_d('home', 'reviews_intro'), $pid)); ?>
     <section class="s" id="reviews" aria-labelledby="rev-h">
       <div class="s__head">

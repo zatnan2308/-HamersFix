@@ -73,7 +73,7 @@ add_action('acf/init', function () {
 
       /* ---- Reviews ---- */
       ['key' => 'field_hf_s_tab_rev', 'label' => 'Reviews', 'type' => 'tab'],
-      ['key' => 'field_hf_s_rev_note', 'label' => '', 'type' => 'message', 'message' => hf_reviews_admin_note() . ' The section appears on a service page once that service has testimonials.'],
+      ['key' => 'field_hf_s_rev_note', 'label' => '', 'type' => 'message', 'message' => hf_reviews_admin_note()],
       ['key' => 'field_hf_s_rev_eyebrow', 'label' => 'Eyebrow', 'name' => 'reviews_eyebrow', 'type' => 'text'],
       ['key' => 'field_hf_s_rev_h2', 'label' => 'Heading', 'name' => 'reviews_h2', 'type' => 'text'],
       ['key' => 'field_hf_s_rev_intro', 'label' => 'Intro', 'name' => 'reviews_intro', 'type' => 'textarea', 'rows' => 2],

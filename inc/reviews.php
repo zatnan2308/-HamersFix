@@ -6,14 +6,16 @@
  * "Google rating & Request form" (google_rating + google_review_count), copied
  * from the Google Business Profile. Everything that quotes them reads them here:
  *
- *   - the Google badge in the hero of every landing page    hf_google_badge()
- *   - the rating summary on the home page, the Reviews page
- *     and the service pages                                  template-parts/reviews-body.php
+ *   - the Google badge in the hero of every landing page
+ *     and of the Reviews page                                hf_google_badge()
+ *   - the rating summary above the review cards              template-parts/reviews-body.php
  *   - headings / intros that mention the numbers             {rating} and {count} → hf_reviews_text()
  *   - the optional aggregateRating in the JSON-LD            inc/schema.php
  *
- * Nothing is printed until BOTH numbers are filled in, and the theme ships no
- * testimonials: a page shows review cards only when real ones were added to it.
+ * Nothing is printed until BOTH numbers are filled in. The theme ships no
+ * testimonials, and a reviews section (summary + cards) appears on a page only
+ * once real testimonials were added to it — until then the hero badge is the
+ * only place the rating is shown.
  *
  * @package HamersFix
  */
@@ -96,9 +98,9 @@ function hf_reviews_text($text, $fallback = '') {
 
 /** The note shown above the review fields in the editor (home, Reviews page, services). */
 function hf_reviews_admin_note() {
-  return 'The rating and the number of reviews are set once, in Theme Settings → “Google rating & Request form”, and every reviews block on the site uses them. '
-    . 'In the heading and the intro, {rating} and {count} are replaced with those numbers. '
-    . 'Testimonials: paste real customer reviews only (for example from your Google profile) — the theme has no sample reviews, and the cards stay hidden while the list is empty.';
+  return 'This section is shown only when the Testimonials list below has at least one review; until then the rating appears in the Google badge of the first screen alone. '
+    . 'Paste real customer reviews only (for example from your Google profile) — the theme has no sample reviews. '
+    . 'The rating and the number of reviews are set once, in Theme Settings → “Google rating & Request form”; in the heading and the intro, {rating} and {count} are replaced with those numbers.';
 }
 
 /** Testimonial rows worth printing: a card needs its text. */
