@@ -25,7 +25,7 @@ $contact = hf_page_url('contact', $booking);
  *      Cities, regions and counts follow Theme Settings → Service ZIPs — see inc/service-area.php. ---- */
 $D        = hf_service_areas_defaults();
 $regions  = hf_pg_rows('regions', $D['regions']);
-$zones    = hf_pg_rows('zones', $D['zones']);
+$zones    = hf_pg_rows('zones', []); // real arrival data only — the theme ships none, the section stays hidden while empty
 $features = hf_pg_rows('com_features', array_map(function ($t) { return ['text' => $t]; }, $D['com_features']));
 $comstats = hf_pg_rows('sa_com_stats', array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $D['com_stats']));
 $faqs     = hf_pg_rows('faq', $D['faq']);
@@ -148,11 +148,12 @@ $faqs     = hf_pg_rows('faq', $D['faq']);
   <?php hf_work_gallery(); // real jobs in local homes, after the map and the city list ?>
 
   <?php /* ── 5 · RESPONSE TIME BY ZONE ────────────────────────────── */ ?>
+  <?php if ($zones) : ?>
   <section class="s s--bg" aria-labelledby="resp-h">
     <div class="s__head">
       <span class="eyebrow"><?php esc_html_e('Be there fast', 'hamersfix'); ?></span>
-      <h2 id="resp-h"><?php echo esc_html(hf_pg('resp_h2', __('Response time by zone', 'hamersfix'))); ?></h2>
-      <p><?php echo esc_html(hf_pg('resp_intro', 'Real arrival data from the past 12 months. We track every call from booking to the tech ringing the doorbell — and we publish it.')); ?></p>
+      <h2 id="resp-h"><?php echo esc_html(hf_pg('resp_h2', $D['resp_h2'])); ?></h2>
+      <p><?php echo esc_html(hf_pg('resp_intro', $D['resp_intro'])); ?></p>
     </div>
     <div class="s__body">
       <div class="response">
@@ -168,11 +169,10 @@ $faqs     = hf_pg_rows('faq', $D['faq']);
           </div>
         <?php endforeach; ?>
       </div>
-      <p style="margin-top:24px; text-align:center; font-size:14px; color:var(--ink-500)">
-        <?php esc_html_e('Times are', 'hamersfix'); ?> <b style="color:var(--ink-900)"><?php esc_html_e('median', 'hamersfix'); ?></b> <?php esc_html_e("across the last 12 months. We'll always quote a real arrival window when you call.", 'hamersfix'); ?>
-      </p>
+      <p style="margin-top:24px; text-align:center; font-size:14px; color:var(--ink-500)"><?php esc_html_e("We'll always quote a real arrival window when you call.", 'hamersfix'); ?></p>
     </div>
   </section>
+  <?php endif; ?>
 
   <?php /* ── 6 · COMMERCIAL COVERAGE ──────────────────────────────── */ ?>
   <section class="s" id="commercial-coverage" aria-labelledby="com-h">

@@ -55,7 +55,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_sa_tab_resp', 'label' => 'Response', 'type' => 'tab'],
       ['key' => 'field_hf_sa_resp_h2', 'label' => 'Heading', 'name' => 'resp_h2', 'type' => 'text'],
       ['key' => 'field_hf_sa_resp_intro', 'label' => 'Intro', 'name' => 'resp_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_sa_zones', 'label' => 'Zones', 'name' => 'zones', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add zone', 'sub_fields' => [
+      ['key' => 'field_hf_sa_zones', 'label' => 'Zones', 'name' => 'zones', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add zone', 'instructions' => 'Real arrival times only (for example from your scheduling system). The “Response time by zone” section is hidden while this list is empty.', 'sub_fields' => [
         ['key' => 'field_hf_sa_z_level', 'label' => 'Level', 'name' => 'level', 'type' => 'select', 'choices' => ['fast' => 'Fast', 'med' => 'Medium', 'slow' => 'Slow'], 'default_value' => 'fast'],
         ['key' => 'field_hf_sa_z_lbl', 'label' => 'Label', 'name' => 'lbl', 'type' => 'text'],
         ['key' => 'field_hf_sa_z_time', 'label' => 'Time', 'name' => 'time', 'type' => 'text'],

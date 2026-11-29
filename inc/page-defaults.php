@@ -533,13 +533,8 @@ function hf_service_areas_defaults() {
     'cities_intro' => 'Click your city for hyper-local info — local technician profiles, response time, top brands serviced in that ZIP cluster.',
     'regions' => $regions,
     'resp_h2'    => 'Response time by zone',
-    'resp_intro' => 'Real arrival data from the past 12 months. We track every call from booking to the tech ringing the doorbell — and we publish it.',
-    'zones' => [
-      ['level' => 'fast', 'lbl' => 'Gwinnett · Core', 'time' => '1.8', 'suffix' => 'hr', 'area' => 'Bethlehem & ring', 'desc' => 'From booking to doorbell. HQ proximity + dense routes keep this zone fastest.', 'bar' => ''],
-      ['level' => 'fast', 'lbl' => 'Barrow & Jackson · North', 'time' => '2.4', 'suffix' => 'hr', 'area' => 'Lawrenceville, Winder', 'desc' => 'Two dedicated vans cover this zone all day; same-day in 88% of cases.', 'bar' => '85%'],
-      ['level' => 'med', 'lbl' => 'Athens corridor · South', 'time' => '3.2', 'suffix' => 'hr', 'area' => 'Lawrenceville, Auburn', 'desc' => 'Slightly longer routing. Call before 11 AM for same-day; after, next morning.', 'bar' => ''],
-      ['level' => 'slow', 'lbl' => 'Edge zones', 'time' => 'Next', 'suffix' => 'day', 'area' => 'Outer ring', 'desc' => 'Outside our daily route. We schedule for the following morning at first window.', 'bar' => ''],
-    ],
+    'resp_intro' => "How quickly we usually reach each zone. We'll always quote a real arrival window when you call.",
+    'zones' => [], // real arrival data only: the section is hidden until zones are entered on the page
     'com_h2'    => 'Restaurants & multi-unit property managers — anywhere in our zone.',
     'com_intro' => 'Single restaurants, laundromats, multi-family complexes, prep kitchens. Same map, expanded service hours. After-hours emergency dispatch; maintenance contracts available for recurring portfolios.',
     'com_features' => ['After-hours emergency dispatch', 'NSF/health-code compliance', 'Insurance & warranty billing', 'Net-30 terms available', 'Multi-unit volume pricing', 'COI on request'],
