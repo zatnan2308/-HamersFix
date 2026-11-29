@@ -235,16 +235,8 @@ function hf_demo_apply($overwrite, &$count) {
           hf_demo_set('types_h2',      $sd['types']['h2'],      $pid, $overwrite, $count);
           hf_demo_set('types_intro',   $sd['types']['intro'],   $pid, $overwrite, $count);
         }
-        if (!empty($sd['reviews'])) {
-          hf_demo_set('reviews_eyebrow', $sd['reviews']['eyebrow'], $pid, $overwrite, $count);
-          hf_demo_set('reviews_h2',      $sd['reviews']['h2'],      $pid, $overwrite, $count);
-          hf_demo_set('reviews_intro',   $sd['reviews']['intro'],   $pid, $overwrite, $count);
-          hf_demo_set('review_score',    $sd['reviews']['agg']['score'], $pid, $overwrite, $count);
-          hf_demo_set('review_title',    $sd['reviews']['agg']['title'], $pid, $overwrite, $count);
-          if (function_exists('hf_demo_map')) {
-            hf_demo_set('reviews', hf_demo_map($sd['reviews']['items'], ['initials', 'source', 'text', 'name', 'meta']), $pid, $overwrite, $count);
-          }
-        }
+        // Reviews: nothing is imported — the rating and the review count come from
+        // Theme Settings → Google rating, and testimonials must be real (inc/reviews.php).
         if (!empty($sd['faq'])) {
           hf_demo_set('faq_eyebrow', $sd['faq']['eyebrow'], $pid, $overwrite, $count);
           hf_demo_set('faq_h2',      $sd['faq']['h2'],      $pid, $overwrite, $count);
@@ -311,12 +303,7 @@ function hf_demo_apply($overwrite, &$count) {
     hf_demo_set('brand_wall', hf_demo_rows($d['brands'], 'name'), $home_id, $overwrite, $count);
     hf_demo_set('faq',        $d['faq'],   $home_id, $overwrite, $count); // q/a
 
-    // Reviews block.
-    $agg = $d['reviews_agg'];
-    hf_demo_set('review_score',   $agg['score'],   $home_id, $overwrite, $count);
-    hf_demo_set('review_title',   $agg['title'],   $home_id, $overwrite, $count);
-    hf_demo_set('review_sources', $agg['sources'], $home_id, $overwrite, $count); // name/value
-    hf_demo_set('reviews',        $d['reviews'],   $home_id, $overwrite, $count); // initials/source/text/name/meta
+    // Reviews block: headings only (above). No rating, counts or testimonials are imported.
 
     // Commercial teaser.
     $cm = $d['commercial'];

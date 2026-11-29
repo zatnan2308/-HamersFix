@@ -2,9 +2,9 @@
 /**
  * Template Name: Reviews
  *
- * Aggregate rating + testimonial grid + CTA. Ratings/counts/testimonials are
- * editable placeholders (flagged in the ACF group) — replace with verified
- * data before publishing.
+ * Rating summary + testimonial grid. The rating and the review count come from
+ * Theme Settings → Google rating (inc/reviews.php); the cards are this page's
+ * own "Testimonials" rows — real reviews only, the theme ships none.
  *
  * @package HamersFix
  */
@@ -19,11 +19,8 @@ $phone_d  = hf_phone_display();
 $booking  = hf_booking_url();
 $call     = sprintf(__('Call %s', 'hamersfix'), $phone_d);
 
-$agg     = $d['agg'];
-$score   = hf_pg('review_score', $agg['score']);
-$title   = hf_pg('review_title', $agg['title']);
-$sources = hf_pg_rows('review_sources', $agg['sources']);
-$reviews = hf_pg_rows('reviews', $d['reviews']);
+$cards    = hf_review_cards(hf_pg_rows('reviews', []));
+$intro    = hf_reviews_text(hf_pg('reviews_intro', hf_d('home', 'reviews_intro')));
 ?>
 
 <main id="main">
@@ -39,41 +36,19 @@ $reviews = hf_pg_rows('reviews', $d['reviews']);
     </div>
   </section>
 
-  <!-- 2 · AGGREGATE + REVIEWS -->
+  <?php if (hf_reviews_agg() || $cards) : // nothing real to show yet → hero only ?>
+  <!-- 2 · RATING SUMMARY + REVIEWS -->
   <section class="s" id="reviews" aria-labelledby="rev-h">
     <div class="s__head">
       <span class="eyebrow"><?php echo esc_html(hf_pg('reviews_eyebrow', __('Reviews', 'hamersfix'))); ?></span>
-      <h2 id="rev-h"><?php echo esc_html(hf_pg('reviews_h2', sprintf(__('%1$s stars from verified neighbors', 'hamersfix'), $score))); ?></h2>
-      <p><?php echo esc_html(hf_pg('reviews_intro', __('Verified reviews across Google, BBB, Yelp, and HomeAdvisor — no curated highlight reel.', 'hamersfix'))); ?></p>
+      <h2 id="rev-h"><?php echo esc_html(hf_reviews_text(hf_pg('reviews_h2', hf_d('home', 'reviews_h2')), __('What our customers say', 'hamersfix'))); ?></h2>
+      <?php if ($intro !== '') : ?><p><?php echo esc_html($intro); ?></p><?php endif; ?>
     </div>
     <div class="s__body">
-      <div class="agg">
-        <div class="agg__score"><?php echo esc_html($score); ?></div>
-        <div class="agg__meta">
-          <div class="stars"><?php echo esc_html(isset($agg['stars']) ? $agg['stars'] : '★★★★★'); ?></div>
-          <div class="ttl"><?php echo esc_html($title); ?></div>
-          <div class="src">
-            <?php foreach ($sources as $src) : ?>
-              <span><b><?php echo esc_html(isset($src['name']) ? $src['name'] : ''); ?></b> <?php echo esc_html(isset($src['value']) ? $src['value'] : ''); ?></span>
-            <?php endforeach; ?>
-          </div>
-        </div>
-      </div>
-
-      <div class="review-grid">
-        <?php foreach ($reviews as $r) : ?>
-          <article class="review">
-            <div class="head"><div class="stars" aria-label="<?php esc_attr_e('5 of 5', 'hamersfix'); ?>">★★★★★</div><span class="src"><?php echo esc_html(isset($r['source']) ? $r['source'] : ''); ?></span></div>
-            <p>&ldquo;<?php echo esc_html(isset($r['text']) ? $r['text'] : ''); ?>&rdquo;</p>
-            <div class="who">
-              <span class="av"><?php echo esc_html(isset($r['initials']) ? $r['initials'] : ''); ?></span>
-              <div><div class="nm"><?php echo esc_html(isset($r['name']) ? $r['name'] : ''); ?></div><div class="meta"><?php echo esc_html(isset($r['meta']) ? $r['meta'] : ''); ?></div></div>
-            </div>
-          </article>
-        <?php endforeach; ?>
-      </div>
+      <?php get_template_part('template-parts/reviews-body', null, ['items' => $cards]); ?>
     </div>
   </section>
+  <?php endif; ?>
 
 
 </main>

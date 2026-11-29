@@ -272,38 +272,21 @@ while (have_posts()) :
 
   <?php
   /* ── 6 · REVIEWS ──────────────────────────────────────────── */
-  $rev_rows = hf_svc_rows('reviews', [], $pid);
-  if (!empty($rev_rows) || $is_ref) :
-    $agg   = $is_ref ? $sd['reviews']['agg'] : hf_reviews_agg(); // fridge counts only on the fridge page
-    $items = !empty($rev_rows) ? $rev_rows : $sd['reviews']['items']; ?>
+  // Shown when this service has its own (real) testimonials; the reference
+  // service also shows the bare rating summary. The rating and the review count
+  // are the site-wide Google numbers (inc/reviews.php) — no per-appliance counts.
+  $rev_cards = hf_review_cards(hf_svc_rows('reviews', [], $pid));
+  if ($rev_cards || ($is_ref && hf_reviews_agg())) :
+    $rev_h2    = hf_reviews_text(hf_svc('reviews_h2', $sd['reviews'][$rev_cards ? 'h2_cards' : 'h2'], $pid), $sd['reviews']['h2_cards']);
+    $rev_intro = hf_reviews_text(hf_svc('reviews_intro', hf_d('home', 'reviews_intro'), $pid)); ?>
     <section class="s" id="reviews" aria-labelledby="rev-h">
       <div class="s__head">
         <span class="eyebrow"><?php echo esc_html(hf_svc('reviews_eyebrow', $sd['reviews']['eyebrow'], $pid)); ?></span>
-        <h2 id="rev-h"><?php echo esc_html(hf_svc('reviews_h2', $sd['reviews']['h2'], $pid)); ?></h2>
-        <p><?php echo esc_html(hf_svc('reviews_intro', ($is_ref ? $sd['reviews']['intro'] : hf_d('home', 'reviews_intro')), $pid)); ?></p>
+        <h2 id="rev-h"><?php echo esc_html($rev_h2); ?></h2>
+        <?php if ($rev_intro !== '') : ?><p><?php echo esc_html($rev_intro); ?></p><?php endif; ?>
       </div>
       <div class="s__body">
-        <div class="agg">
-          <div class="agg__score"><?php echo esc_html(hf_svc('review_score', $agg['score'], $pid)); ?></div>
-          <div class="agg__meta">
-            <div class="stars">★★★★★</div>
-            <div class="ttl"><?php echo esc_html(hf_svc('review_title', $agg['title'], $pid)); ?></div>
-            <div class="src">
-              <?php foreach ($agg['sources'] as $src) : ?>
-                <span><b><?php echo esc_html($src['name']); ?></b> <?php echo esc_html($src['value']); ?></span>
-              <?php endforeach; ?>
-            </div>
-          </div>
-        </div>
-        <div class="review-grid">
-          <?php foreach ($items as $r) : ?>
-            <article class="review">
-              <div class="head"><div class="stars">★★★★★</div><span class="src"><?php echo esc_html(isset($r['source']) ? $r['source'] : ''); ?></span></div>
-              <p>&ldquo;<?php echo esc_html(isset($r['text']) ? $r['text'] : ''); ?>&rdquo;</p>
-              <div class="who"><span class="av"><?php echo esc_html(isset($r['initials']) ? $r['initials'] : ''); ?></span><div><div class="nm"><?php echo esc_html(isset($r['name']) ? $r['name'] : ''); ?></div><div class="meta"><?php echo esc_html(isset($r['meta']) ? $r['meta'] : ''); ?></div></div></div>
-            </article>
-          <?php endforeach; ?>
-        </div>
+        <?php get_template_part('template-parts/reviews-body', null, ['items' => $rev_cards]); ?>
       </div>
     </section>
   <?php endif; ?>

@@ -96,18 +96,15 @@ function hf_schema_localbusiness() {
   if ($gr) $same[] = $gr;
   if ($same) $b['sameAs'] = array_values(array_unique($same));
 
-  // aggregateRating — only with real, opted-in numbers.
-  if (hf_opt('rating_enabled', false)) {
-    $val   = hf_opt('rating_value', '');
-    $count = hf_opt('rating_count', '');
-    if ($val && $count) {
-      $b['aggregateRating'] = [
-        '@type'       => 'AggregateRating',
-        'ratingValue' => (string) $val,
-        'reviewCount' => (string) $count,
-        'bestRating'  => '5',
-      ];
-    }
+  // aggregateRating — opt-in, and only the real Google numbers from Theme Settings (inc/reviews.php).
+  $rating = hf_opt('rating_enabled', false) ? hf_google_rating() : null;
+  if ($rating) {
+    $b['aggregateRating'] = [
+      '@type'       => 'AggregateRating',
+      'ratingValue' => number_format($rating['rating'], 1),
+      'reviewCount' => (string) $rating['count'],
+      'bestRating'  => '5',
+    ];
   }
 
   return $b;

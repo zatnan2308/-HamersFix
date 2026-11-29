@@ -318,11 +318,16 @@ body { background: #fff; color: var(--ink-900); }
   display: flex; align-items: center; gap: 32px;
   margin-bottom: 32px; flex-wrap: wrap;
 }
+.agg:last-child { margin-bottom: 0; }   /* rating summary without review cards under it */
 .agg__score { font: 800 72px/1 var(--ff-disp); color: var(--ink-900); letter-spacing: -.02em; }
-.agg__meta .stars { color: #F2A413; font-size: 22px; letter-spacing: 1px; }
+/* grey stars with the gold ones laid over them, as wide as the rating (4.9 → 98%) */
+.agg__meta .stars { position: relative; display: inline-block; color: var(--line-300); font-size: 22px; letter-spacing: 1px; white-space: nowrap; }
+.agg__meta .stars > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #F2A413; }
 .agg__meta .ttl { font-weight: 700; color: var(--ink-900); margin-top: 4px; }
 .agg__meta .src { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink-500); }
 .agg__meta .src b { color: var(--ink-900); font-weight: 700; }
+.agg__meta .src a { color: var(--brand-700); font-weight: 600; }
+.agg__meta .src a:hover { text-decoration: underline; }
 
 .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 @media (max-width: 900px) { .review-grid { grid-template-columns: 1fr; } }

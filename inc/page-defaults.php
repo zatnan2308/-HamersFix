@@ -499,10 +499,9 @@ function hf_reviews_defaults() {
     'hero' => [
       'eyebrow' => 'Verified reviews',
       'h1'      => 'What <em>Northeast Georgia</em> says about us',
-      'lede'    => 'Real reviews from real neighbors across Google, BBB, Yelp, and HomeAdvisor — refrigerators to ranges, homes to restaurants. No curated highlight reel.',
+      'lede'    => 'Real reviews from real neighbors on Google — refrigerators to ranges, homes to restaurants. No curated highlight reel.',
     ],
-    'agg'     => $D['reviews_agg'],   // score / stars / title / sources
-    'reviews' => $D['reviews'],       // testimonials (add more in the admin)
+    // rating + review count: Theme Settings → Google rating; testimonials: added on the page (inc/reviews.php)
     'cta' => [
       'eyebrow' => $D['home']['cta_eyebrow'],
       'h2'      => $D['home']['cta_h2'],

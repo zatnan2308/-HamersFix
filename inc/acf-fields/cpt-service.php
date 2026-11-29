@@ -73,13 +73,11 @@ add_action('acf/init', function () {
 
       /* ---- Reviews ---- */
       ['key' => 'field_hf_s_tab_rev', 'label' => 'Reviews', 'type' => 'tab'],
-      ['key' => 'field_hf_s_rev_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Ratings/counts/testimonials are placeholders — replace with verified data before publishing.'],
+      ['key' => 'field_hf_s_rev_note', 'label' => '', 'type' => 'message', 'message' => hf_reviews_admin_note() . ' The section appears on a service page once that service has testimonials.'],
       ['key' => 'field_hf_s_rev_eyebrow', 'label' => 'Eyebrow', 'name' => 'reviews_eyebrow', 'type' => 'text'],
       ['key' => 'field_hf_s_rev_h2', 'label' => 'Heading', 'name' => 'reviews_h2', 'type' => 'text'],
       ['key' => 'field_hf_s_rev_intro', 'label' => 'Intro', 'name' => 'reviews_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_s_rev_score', 'label' => 'Aggregate score', 'name' => 'review_score', 'type' => 'text'],
-      ['key' => 'field_hf_s_rev_title', 'label' => 'Aggregate title', 'name' => 'review_title', 'type' => 'text'],
-      ['key' => 'field_hf_s_rev', 'label' => 'Testimonials', 'name' => 'reviews', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add review',
+      ['key' => 'field_hf_s_rev', 'label' => 'Testimonials', 'name' => 'reviews', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add review', 'instructions' => 'Real customer reviews only. Empty = no review cards.',
         'sub_fields' => [
           ['key' => 'field_hf_s_rev_init', 'label' => 'Initials', 'name' => 'initials', 'type' => 'text'],
           ['key' => 'field_hf_s_rev_src', 'label' => 'Source', 'name' => 'source', 'type' => 'text'],

@@ -313,10 +313,7 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('hero_eyebrow', $d['hero']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('hero_h1',      $d['hero']['h1'],      $pid, $overwrite, $count);
     hf_demo_set('hero_lede',    $d['hero']['lede'],    $pid, $overwrite, $count);
-    hf_demo_set('review_score',   $d['agg']['score'], $pid, $overwrite, $count);
-    hf_demo_set('review_title',   $d['agg']['title'], $pid, $overwrite, $count);
-    hf_demo_set('review_sources', hf_demo_map($d['agg']['sources'], ['name', 'value']), $pid, $overwrite, $count);
-    hf_demo_set('reviews', hf_demo_map($d['reviews'], ['initials', 'source', 'text', 'name', 'meta']), $pid, $overwrite, $count);
+    // No rating, counts or testimonials are imported (inc/reviews.php).
   }
 
   /* ===== Service Areas ===== */
@@ -500,7 +497,7 @@ function hf_demo_apply_seo($overwrite, &$count) {
       'We repair refrigerators, washers, dryers, dishwashers, ovens and cooktops across Northeast Georgia. Same-day service, flat-rate pricing, a 3-month parts & labor warranty.'],
     ['template-reviews.php', 'reviews',
       'Reviews — Appliance Repair in Northeast Georgia | HamersFix',
-      'Read verified customer reviews of HamersFix appliance repair across Google, BBB, Yelp and HomeAdvisor. Honest pricing, on-time service, and warranty-backed repairs.'],
+      'Read customer reviews of HamersFix appliance repair on Google. Honest pricing, on-time service, and warranty-backed repairs.'],
     ['template-deep-cleaning.php', 'appliance-deep-cleaning',
       'Appliance Deep Cleaning — Refrigerator & Oven | HamersFix',
       'Professional refrigerator and oven deep cleaning across Northeast Georgia. Safe products, sanitized surfaces, odor removal — book the fridge + oven combo and save.'],

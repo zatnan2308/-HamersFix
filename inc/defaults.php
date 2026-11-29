@@ -148,8 +148,9 @@ function hf_defaults() {
       'brands_intro'       => 'From Sub-Zero refrigerators to Whirlpool washers — our technicians carry the right certifications and the right parts.',
 
       'reviews_eyebrow'    => 'Reviews',
-      'reviews_h2'         => '4.9 stars from 1,247 neighbors',
-      'reviews_intro'      => 'Verified reviews across Google, BBB, Yelp, and HomeAdvisor — no curated highlight reel.',
+      // {rating} / {count} = Theme Settings → Google rating (inc/reviews.php) — never typed here.
+      'reviews_h2'         => '{rating} stars from {count} neighbors on Google',
+      'reviews_intro'      => 'Every review is public on our Google profile — no curated highlight reel.',
 
       'faq_eyebrow'        => 'FAQ',
       'faq_h2'             => 'Common questions',
@@ -165,22 +166,8 @@ function hf_defaults() {
       ['num' => '3', 'title' => 'Repair & warranty',    'desc' => 'If you approve, we repair — often during the same visit, using OEM parts. You get a 3-month parts & labor warranty in writing.',   'time' => 'avg. 45 min'],
     ],
     'brands' => ['Sub-Zero', 'Wolf', 'Viking', 'Thermador', 'Miele', 'Dacor', 'KitchenAid', 'Whirlpool', 'GE', 'Samsung', 'LG', 'Bosch', 'Maytag', 'Frigidaire', 'Electrolux', 'Kenmore', 'JennAir', 'F&P'],
-    'reviews_agg' => [
-      'score' => '4.9',
-      'stars' => '★★★★★',
-      'title' => 'Excellent · 1,247 verified reviews',
-      'sources' => [
-        ['name' => 'Google',      'value' => '4.9 · 892'],
-        ['name' => 'BBB',         'value' => 'A+ · 156'],
-        ['name' => 'Yelp',        'value' => '4.8 · 134'],
-        ['name' => 'HomeAdvisor', 'value' => '4.9 · 65'],
-      ],
-    ],
-    'reviews' => [
-      ['initials' => 'JK', 'source' => 'via Google', 'text' => 'Showed up within the window, diagnosed our Sub-Zero in 15 minutes, fixed it the same afternoon. Honest pricing — exactly the quote, no upsell.', 'name' => 'Jenny K.',  'meta' => 'Lawrenceville · Refrigerator · 2 weeks ago'],
-      ['initials' => 'RM', 'source' => 'via BBB',    'text' => 'Our washer was leaking the morning of a family visit. Booked online at 8 AM, technician at the door by 11. Saved the weekend.',                       'name' => 'Robert M.', 'meta' => 'Bethlehem · Washer · 1 month ago'],
-      ['initials' => 'AL', 'source' => 'via Yelp',   'text' => 'Polite technician, wore booties, explained the failed igniter clearly, and showed me the old part. Charged exactly the quoted flat rate.',           'name' => 'Anna L.',   'meta' => 'Monroe · Oven · 3 weeks ago'],
-    ],
+    // No default rating, review counts or testimonials: the numbers live in Theme
+    // Settings → Google rating, review cards are added per page (inc/reviews.php).
     'commercial' => [
       'eyebrow' => 'Commercial appliance repair',
       'h2'      => 'Restaurants, laundromats, prep kitchens — running again, fast.',

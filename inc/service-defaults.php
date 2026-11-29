@@ -31,7 +31,7 @@ function hf_service_defaults() {
       'trust' => [
         ['ic' => 'A+', 'style' => 'green',   'label' => 'BBB Accredited'],
         ['ic' => '✓',  'style' => 'green',   'label' => 'Sub-Zero / Wolf factory-authorized'],
-        ['ic' => '★',  'style' => 'default', 'label' => '4.9 · 318 fridge reviews'],
+        // the rating + review count are the Google badge above the buttons (hf_google_badge())
         ['ic' => '✓',  'style' => 'green',   'label' => '3-month parts & labor warranty'],
       ],
     ],
@@ -61,25 +61,12 @@ function hf_service_defaults() {
       'side_meta' => 'Click your city for local info',
       'side_note' => 'we may still cover you, and if not we\'ll refer a trusted partner.',
     ],
+    // Headings only. The rating and the review count come from Theme Settings →
+    // Google rating ({rating} / {count}); testimonials are added per service — real ones only.
     'reviews' => [
-      'eyebrow' => 'Verified reviews',
-      'h2'      => 'What customers say',
-      'intro'   => '318 refrigerator jobs reviewed across Google, BBB, Yelp, and HomeAdvisor. Filtered to fridge repairs only — full reviews are public on each source.',
-      'agg' => [
-        'score' => '4.9',
-        'title' => 'Excellent · 318 fridge reviews',
-        'sources' => [
-          ['name' => 'Google', 'value' => '4.9 · 218'],
-          ['name' => 'BBB', 'value' => 'A+ · 42'],
-          ['name' => 'Yelp', 'value' => '4.8 · 38'],
-          ['name' => 'HomeAdvisor', 'value' => '4.9 · 20'],
-        ],
-      ],
-      'items' => [
-        ['initials' => 'JK', 'source' => 'via Google', 'text' => 'Sub-Zero stopped cooling overnight. Marcus arrived in the booked window, diagnosed an evaporator fan in 15 minutes, replaced it in another 30. Saved $4k worth of food. Exactly the quote.', 'name' => 'Jenny K.', 'meta' => 'Lawrenceville · Sub-Zero · 2 weeks ago'],
-        ['initials' => 'DR', 'source' => 'via BBB', 'text' => 'Ice maker was making a horrible noise. They didn\'t push for replacement — said the dispenser auger was worn and replaced just that part. $220 vs the $1,400 quote my warranty company gave me.', 'name' => 'Daniel R.', 'meta' => 'Winder · KitchenAid · 1 month ago'],
-        ['initials' => 'AL', 'source' => 'via Yelp', 'text' => 'Samsung French-door was leaking water from the dispenser line. Tech ran a frozen-tube diagnostic, thawed and replaced the water valve. Honest about prevention — adjusted the leveling so it wouldn\'t repeat.', 'name' => 'Anna L.', 'meta' => 'Monroe · Samsung · 3 weeks ago'],
-      ],
+      'eyebrow'  => 'Google reviews',
+      'h2'       => '{rating} stars from {count} customers on Google', // rating summary without cards
+      'h2_cards' => 'What customers say',                              // once the service has testimonials
     ],
     'faq' => [
       'eyebrow' => 'FAQ',

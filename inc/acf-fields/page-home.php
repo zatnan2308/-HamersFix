@@ -69,17 +69,11 @@ add_action('acf/init', function () {
 
       /* ---- Reviews ---- */
       ['key' => 'field_hf_h_tab_rev', 'label' => 'Reviews', 'type' => 'tab'],
-      ['key' => 'field_hf_rev_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Ratings, counts and testimonials are placeholders — replace with verified data before publishing.'],
+      ['key' => 'field_hf_rev_note', 'label' => '', 'type' => 'message', 'message' => hf_reviews_admin_note()],
       ['key' => 'field_hf_rev_eyebrow', 'label' => 'Eyebrow', 'name' => 'reviews_eyebrow', 'type' => 'text', 'default_value' => $h['reviews_eyebrow']],
       ['key' => 'field_hf_rev_h2', 'label' => 'Heading', 'name' => 'reviews_h2', 'type' => 'text', 'default_value' => $h['reviews_h2']],
       ['key' => 'field_hf_rev_intro', 'label' => 'Intro', 'name' => 'reviews_intro', 'type' => 'textarea', 'rows' => 2, 'default_value' => $h['reviews_intro']],
-      ['key' => 'field_hf_rev_score', 'label' => 'Aggregate score', 'name' => 'review_score', 'type' => 'text'],
-      ['key' => 'field_hf_rev_title', 'label' => 'Aggregate title', 'name' => 'review_title', 'type' => 'text'],
-      ['key' => 'field_hf_rev_sources', 'label' => 'Sources', 'name' => 'review_sources', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add source', 'sub_fields' => [
-        ['key' => 'field_hf_rev_src_name', 'label' => 'Name', 'name' => 'name', 'type' => 'text'],
-        ['key' => 'field_hf_rev_src_val', 'label' => 'Value', 'name' => 'value', 'type' => 'text'],
-      ]],
-      ['key' => 'field_hf_reviews', 'label' => 'Testimonials', 'name' => 'reviews', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add review', 'sub_fields' => [
+      ['key' => 'field_hf_reviews', 'label' => 'Testimonials', 'name' => 'reviews', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add review', 'instructions' => 'Real customer reviews only. Empty = no review cards.', 'sub_fields' => [
         ['key' => 'field_hf_r_init', 'label' => 'Initials', 'name' => 'initials', 'type' => 'text'],
         ['key' => 'field_hf_r_src', 'label' => 'Source', 'name' => 'source', 'type' => 'text'],
         ['key' => 'field_hf_r_text', 'label' => 'Text', 'name' => 'text', 'type' => 'textarea', 'rows' => 3],
