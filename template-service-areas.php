@@ -174,6 +174,8 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
     </div>
   </section>
 
+  <?php hf_work_gallery(); // real jobs in local homes, after the map and the city list ?>
+
   <?php /* ── 5 · RESPONSE TIME BY ZONE ────────────────────────────── */ ?>
   <section class="s s--bg" aria-labelledby="resp-h">
     <div class="s__head">

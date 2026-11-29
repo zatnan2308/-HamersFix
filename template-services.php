@@ -63,6 +63,8 @@ $steps    = hf_pg_rows('steps', hf_defaults()['steps']);
     </div>
   </section>
 
+  <?php hf_work_gallery(); // real job photos right after the services grid ?>
+
   <!-- 3 · HOW IT WORKS -->
   <section class="s s--bg" aria-labelledby="how-h">
     <div class="s__head">

@@ -138,7 +138,7 @@ add_action('acf/init', function () {
 
       /* ---- "Recent repairs" work gallery ---- */
       ['key' => 'field_hf_tab_work', 'label' => 'Work gallery', 'type' => 'tab'],
-      ['key' => 'field_hf_work_msg', 'label' => 'Work gallery', 'name' => '', 'type' => 'message', 'message' => 'The strip of real job photos and videos shown above the request form on every page. On a service page, jobs on that appliance come first. The photos themselves are part of the theme (folder assets/work, list and captions in inc/work-items.php).'],
+      ['key' => 'field_hf_work_msg', 'label' => 'Work gallery', 'name' => '', 'type' => 'message', 'message' => 'The strip of real job photos and videos, shown once on every page: right after the first screen on service pages, after the services grid on the home page, lower down on the other pages. On a service page, jobs on that appliance come first. The photos themselves are part of the theme (folder assets/work, list and captions in inc/work-items.php).'],
       ['key' => 'field_hf_work_hide',    'label' => 'Hide the gallery', 'name' => 'work_hide', 'type' => 'true_false', 'ui' => 1, 'instructions' => 'Switch on to remove the gallery from the whole site.'],
       ['key' => 'field_hf_work_eyebrow', 'label' => 'Gallery — eyebrow', 'name' => 'work_eyebrow', 'type' => 'text', 'default_value' => $d['work']['eyebrow']],
       ['key' => 'field_hf_work_h2',      'label' => 'Gallery — heading', 'name' => 'work_h2', 'type' => 'text', 'default_value' => $d['work']['h2']],

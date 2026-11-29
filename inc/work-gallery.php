@@ -1,7 +1,18 @@
 <?php
 /**
- * Work gallery — "Recent repairs" strip of the technicians' own photos and videos,
- * rendered above the request block on every page (footer.php → template-parts/work-gallery.php).
+ * Work gallery — "Recent repairs" strip of the technicians' own photos and videos
+ * (template-parts/work-gallery.php), printed once per page by hf_work_gallery().
+ *
+ * Where it sits (it is the proof that a real local crew does the work, so the pages paid
+ * traffic lands on show it early; pages with another job keep it out of the way):
+ *   service pages              right after the hero — the visitor already picked the appliance
+ *   home, Appliance Repair     after the services grid — first find the appliance, then the proof
+ *   About                      after "Who we are", team photos first
+ *   Brands                     after the home + premium brand lists, before the commercial tier
+ *   Service areas              after the map and the city list
+ *   everything else            above the request block (footer.php fallback): Commercial and the
+ *                              two cleaning pages (the photos are home repairs, not that service),
+ *                              Contact (nothing before the form), Reviews, legal pages, posts
  *
  * Items: inc/work-items.php (files in assets/work/). Copy and the hide switch:
  * Theme Settings → Work gallery.
@@ -48,8 +59,25 @@ function hf_work_enabled() {
   return (bool) hf_work_items();
 }
 
-/** Gallery category that matches the page being viewed ('' = none), e.g. 'dishwasher' on Dishwasher Repair. */
+/**
+ * Print the gallery — once per page. A template calls it at the spot that suits the page;
+ * footer.php calls it again, which only prints it where no template did.
+ */
+function hf_work_gallery() {
+  static $done = false;
+  if ($done || !hf_work_enabled()) return false;
+  $done = true;
+  get_template_part('template-parts/work-gallery');
+  return true;
+}
+
+/**
+ * Gallery category whose items lead on the page being viewed ('' = stored order):
+ * the appliance on a service page, the crew on About, dryers on Air Vent Cleaning.
+ */
 function hf_work_current_cat() {
+  if (is_page_template('template-about.php'))    return 'team';
+  if (is_page_template('template-air-vent.php')) return 'dryer';
   $slug = function_exists('hf_current_service_slug') ? hf_current_service_slug() : '';
   if ($slug === 'cooktop') $slug = 'oven';
   return isset(hf_work_cats()[$slug]) && $slug !== 'team' ? $slug : '';

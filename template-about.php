@@ -90,6 +90,8 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
     </div>
   </section>
 
+  <?php hf_work_gallery(); // the crew at work, right after "Who we are" (team photos first) ?>
+
   <!-- 3 · OUR VALUES -->
   <section class="s s--bg" aria-labelledby="vals-h">
     <div class="s__head">

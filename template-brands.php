@@ -206,6 +206,8 @@ $faq_intro = str_replace(
     </div>
   </section>
 
+  <?php hf_work_gallery(); // real job photos after the home + premium brand lists, before the commercial tier ?>
+
   <!-- ════════════════════════════════════════════════════════
        5 · COMMERCIAL EQUIPMENT BRANDS
        ════════════════════════════════════════════════════════ -->

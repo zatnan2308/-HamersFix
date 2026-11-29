@@ -5,8 +5,9 @@
  */
 if (!defined('ABSPATH')) exit;
 
-// "Recent repairs" gallery of real job photos / videos, right above the request block.
-if (hf_work_enabled()) get_template_part('template-parts/work-gallery');
+// "Recent repairs" gallery of real job photos / videos: here, right above the request block,
+// on every page whose template has not already placed it higher (see inc/work-gallery.php).
+hf_work_gallery();
 
 // "Request service" block (contact panel + lead form) on every page except 404 and the
 // Thank-you page (the visitor has just sent the form).

@@ -11,6 +11,7 @@ get_header();
   <?php
   get_template_part('template-parts/section/hero');
   get_template_part('template-parts/section/services');
+  hf_work_gallery(); // real job photos: the proof right after "what we fix"
   get_template_part('template-parts/section/steps');
   get_template_part('template-parts/section/brands');
   get_template_part('template-parts/section/reviews');

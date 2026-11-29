@@ -139,6 +139,9 @@ while (have_posts()) :
   </section>
 
   <?php
+  /* Real job photos / videos straight after the hero, jobs on this appliance first. */
+  hf_work_gallery();
+
   /* ── 2 · PROBLEMS WE REPAIR ───────────────────────────────── */
   $prob_rows = hf_svc_rows('problems', [], $pid);
   $hf_pg_eye = $hf_gh ? $hf_gh['problems']['eyebrow'] : $sd['problems']['eyebrow'];
