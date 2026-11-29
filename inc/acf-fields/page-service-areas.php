@@ -39,7 +39,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_sa_tab_regions', 'label' => 'Regions', 'type' => 'tab'],
       ['key' => 'field_hf_sa_cities_h2', 'label' => 'Heading', 'name' => 'cities_h2', 'type' => 'text'],
       ['key' => 'field_hf_sa_cities_intro', 'label' => 'Intro', 'name' => 'cities_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_sa_regions', 'label' => 'Regions', 'name' => 'regions', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add region', 'sub_fields' => [
+      ['key' => 'field_hf_sa_regions', 'label' => 'Regions', 'name' => 'regions', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add region', 'instructions' => 'Leave empty: the cards are then built from Theme Settings → Service ZIPs (cities grouped by county), and follow that list when a city is added or removed. Rows added here replace them and must be kept up to date by hand.', 'sub_fields' => [
         ['key' => 'field_hf_sa_r_pill', 'label' => 'Pill', 'name' => 'pill', 'type' => 'text'],
         ['key' => 'field_hf_sa_r_feat', 'label' => 'Featured (dark)', 'name' => 'featured', 'type' => 'true_false', 'ui' => 1],
         ['key' => 'field_hf_sa_r_pillcta', 'label' => 'Orange pill', 'name' => 'pill_cta', 'type' => 'true_false', 'ui' => 1],

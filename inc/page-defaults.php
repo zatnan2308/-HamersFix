@@ -512,43 +512,36 @@ function hf_reviews_defaults() {
 }
 
 /**
- * Cached defaults for the Service Areas page.
+ * Cached defaults for the Service Areas page — the one copy: the template
+ * renders them and the Demo Data importer writes them into the page's fields.
  *
- * Mirrors the inline defaults in template-service-areas.php so the Demo Data
- * importer can populate the page's ACF fields with the exact same content the
- * template renders by default. hero_eyebrow is computed from the live ZIP list.
+ * {cities} / {zips} are the live counts from Theme Settings → Service ZIPs
+ * (hf_area_text()); the region cards come from hf_area_regions() — see
+ * inc/service-area.php. Nothing here names a number of cities.
  */
 function hf_service_areas_defaults() {
   static $d = null;
   if ($d !== null) return $d;
 
-  $cities = function_exists('hf_count_cities') ? hf_count_cities() : 14;
-  $zips   = function_exists('hf_count_zips') ? hf_count_zips() : 18;
+  $regions = [];
+  foreach (hf_area_regions() as $r) {
+    $regions[] = ['pill' => $r['pill'], 'featured' => !empty($r['featured']), 'pill_cta' => false, 'title' => $r['title'], 'meta' => $r['meta'], 'cities' => $r['cities'], 'stats' => []];
+  }
 
   $d = [
-    'hero_eyebrow' => sprintf('%1$d cities · %2$d ZIPs · same-day', $cities, $zips),
-    'hero_h1'      => 'Serving the <em>Northeast Georgia</em> — 14 cities, one local team.',
-    'hero_lede'    => 'We cover the Gwinnett, Barrow and Athens area end-to-end. 8 service vans on the road, 6 days a week, with parts for the top 12 brands stocked on every truck.',
+    'hero_eyebrow' => '{cities} cities · {zips} ZIPs · same-day',
+    'hero_h1'      => 'Serving <em>Northeast Georgia</em> — {cities} cities, one local team.',
+    'hero_lede'    => 'We cover Gwinnett, Barrow, Walton and the Athens area, plus east metro Atlanta down to Conyers and Covington. 8 service vans on the road, 6 days a week, with parts for the top 12 brands stocked on every truck.',
     'book_h2'      => 'Ready to book?',
     'book_p'       => "You're on our coverage page — pick the option that fits. Booking takes about a minute through our scheduler.",
     'stat_arrival' => '2.4',
     'stat_vans'    => '8',
     'stat_ontime'  => '96',
     'map_h2'       => "Where you'll find our vans",
-    'map_intro'    => 'Gwinnett and Athens corridor — across Gwinnett, Barrow, Walton, Jackson and Oconee — from Lawrenceville east to Statham, north through Hoschton and Braselton, south to Monroe and Loganville. Beyond? We refer to vetted partners.',
+    'map_intro'    => 'From Norcross and Tucker in the west to Athens in the east, and south to Conyers and Covington — across Gwinnett, Barrow, Walton, Clarke, Oconee, DeKalb, Rockdale and Newton counties. Beyond? We refer to vetted partners.',
     'cities_h2'    => 'Cities we serve, grouped by region',
     'cities_intro' => 'Click your city for hyper-local info — local technician profiles, response time, top brands serviced in that ZIP cluster.',
-    'regions' => [
-      ['pill' => 'Tier 1 · Same-day priority', 'featured' => true, 'pill_cta' => false, 'title' => 'Gwinnett · Core', 'meta' => '6 cities · HQ region',
-       'cities' => ['Bethlehem', 'Lawrenceville', 'Dacula', 'Grayson', 'Snellville', 'Auburn'],
-       'stats' => [['Avg arrival', '1.8 hr'], ['Same-day rate', '94%'], ['Jobs/month', '410']]],
-      ['pill' => 'Tier 1 · Same-day', 'featured' => false, 'pill_cta' => false, 'title' => 'Barrow & Jackson · North', 'meta' => '4 cities · daily routes',
-       'cities' => ['Winder', 'Statham', 'Braselton', 'Hoschton'],
-       'stats' => [['Avg arrival', '2.4 hr'], ['Same-day rate', '88%'], ['Jobs/month', '295']]],
-      ['pill' => 'Tier 2 · By appointment', 'featured' => false, 'pill_cta' => true, 'title' => 'Walton & Oconee · Outer ring', 'meta' => '4 cities · ~25 min from HQ',
-       'cities' => ['Monroe', 'Loganville', 'Bogart', 'Watkinsville'],
-       'stats' => [['Avg arrival', '3.2 hr'], ['Same-day rate', '72%'], ['Jobs/month', '180']]],
-    ],
+    'regions' => $regions,
     'resp_h2'    => 'Response time by zone',
     'resp_intro' => 'Real arrival data from the past 12 months. We track every call from booking to the tech ringing the doorbell — and we publish it.',
     'zones' => [
@@ -563,17 +556,17 @@ function hf_service_areas_defaults() {
     'com_stats' => [['Active commercial accounts', '54', ''], ['Avg after-hours response', '2.1', 'hr'], ['Multi-unit property portfolios', '8', ''], ['Repeat-business rate', '92', '%']],
     'faq_h2' => 'Questions about coverage',
     'faq' => [
-      ['q' => 'Do you charge extra for outer-ring cities?', 'a' => 'No — flat-rate pricing is identical across all 14 cities. The only difference is scheduling: outer-ring areas may be next-day rather than same-day.'],
+      ['q' => 'Do you charge extra for outer-ring cities?', 'a' => 'No — flat-rate pricing is identical across all {cities} cities. The only difference is scheduling: outer-ring areas may be next-day rather than same-day.'],
       ['q' => "What if my city isn't listed?", 'a' => "Call us — we may still cover you, or we'll refer a vetted partner. We're expanding our coverage area regularly."],
-      ['q' => 'How fast can you actually get here?', 'a' => 'In our core Gwinnett zone, often within 2 hours. Outer areas, same-day if you call before noon, otherwise next morning.'],
+      ['q' => 'How fast can you actually get here?', 'a' => 'In our home zone around Bethlehem, often within 2 hours. Outer areas, same-day if you call before noon, otherwise next morning.'],
       ['q' => 'Do you cover commercial accounts everywhere?', 'a' => 'Yes — commercial service covers our entire area with after-hours emergency dispatch, including the outer ring.'],
     ],
     'final_h2'    => 'Tech at your door. Today, most likely.',
     'final_intro' => "One call to a real dispatcher. Tell us your city and the appliance — we'll quote a flat rate and an arrival window on the spot.",
     'final_signals' => [
-      ['b' => 'Same-day across 14 cities', 'sub' => 'Call before noon'],
+      ['b' => 'Same-day across {cities} cities', 'sub' => 'Call before noon'],
       ['b' => '3-month warranty', 'sub' => 'Parts & labor'],
-      ['b' => 'Flat-rate pricing', 'sub' => 'All 14 cities'],
+      ['b' => 'Flat-rate pricing', 'sub' => 'All {cities} cities'],
     ],
   ];
   return $d;

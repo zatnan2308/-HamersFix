@@ -236,12 +236,12 @@ while (have_posts()) :
     </div>
   </section>
 
-  <?php /* ── 5 · AREAS (static stylized map + cities from settings) ── */ ?>
+  <?php /* ── 5 · AREAS (map + cities, both from Theme Settings → Service ZIPs) ── */ ?>
   <section class="s s--bg" aria-labelledby="areas-h">
     <div class="s__head">
       <span class="eyebrow"><?php echo esc_html($sd['areas']['eyebrow']); ?></span>
       <h2 id="areas-h"><?php echo esc_html($sd['areas']['h2']); ?></h2>
-      <p><?php echo esc_html(sprintf(__('We cover %d cities across the Gwinnett, Barrow and Athens area.', 'hamersfix'), hf_count_cities()) . ' ' . $sd['areas']['intro']); ?></p>
+      <p><?php echo esc_html(sprintf(__('We cover %d cities from east metro Atlanta to Athens.', 'hamersfix'), hf_count_cities()) . ' ' . $sd['areas']['intro']); ?></p>
     </div>
     <div class="s__body">
       <div class="areas-grid">

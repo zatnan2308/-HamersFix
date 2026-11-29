@@ -11,7 +11,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HF_VERSION', '1.4.2');
+define('HF_VERSION', '1.4.3');
 define('HF_DIR', get_template_directory());
 define('HF_URI', get_template_directory_uri());
 
@@ -41,6 +41,7 @@ $hf_includes = [
   'inc/leads/leads-admin.php',   // leads: admin "Leads" screens + statistics
   'inc/work-gallery.php',        // "Recent repairs" photo / video gallery on every page
   'inc/reviews.php',             // review numbers: Google rating badge + reviews blocks, one source of truth
+  'inc/service-area.php',        // service area: regions, coverage maps and city / ZIP counts from the one list
 ];
 
 foreach ($hf_includes as $hf_file) {

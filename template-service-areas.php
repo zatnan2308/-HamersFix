@@ -2,8 +2,9 @@
 /**
  * Template Name: Service Areas
  *
- * Source: ServiceAreas.html. Cities/ZIPs come from the Theme Settings
- * service_zips repeater; the stylized coverage map is a verbatim SVG partial.
+ * Cities / ZIPs come from Theme Settings → Service ZIPs; the regions, the
+ * counts in the copy and the coverage map are derived from that list
+ * (inc/service-area.php).
  *
  * @package HamersFix
  */
@@ -20,44 +21,14 @@ $cities  = hf_count_cities();
 $zips    = hf_count_zips();
 $contact = hf_page_url('contact', $booking);
 
-/* ---- Defaults (editable via the page's ACF fields) ---- */
-$def_regions = [
-  ['pill' => 'Tier 1 · Same-day priority', 'featured' => true, 'pill_cta' => false, 'title' => 'Gwinnett · Core', 'meta' => '6 cities · HQ region',
-   'cities' => ['Bethlehem', 'Lawrenceville', 'Dacula', 'Grayson', 'Snellville', 'Auburn'],
-   'stats' => [['Avg arrival', '1.8 hr'], ['Same-day rate', '94%'], ['Jobs/month', '410']]],
-  ['pill' => 'Tier 1 · Same-day', 'featured' => false, 'pill_cta' => false, 'title' => 'Barrow & Jackson · North', 'meta' => '4 cities · daily routes',
-   'cities' => ['Winder', 'Statham', 'Braselton', 'Hoschton'],
-   'stats' => [['Avg arrival', '2.4 hr'], ['Same-day rate', '88%'], ['Jobs/month', '295']]],
-  ['pill' => 'Tier 2 · By appointment', 'featured' => false, 'pill_cta' => true, 'title' => 'Walton & Oconee · Outer ring', 'meta' => '4 cities · ~25 min from HQ',
-   'cities' => ['Monroe', 'Loganville', 'Bogart', 'Watkinsville'],
-   'stats' => [['Avg arrival', '3.2 hr'], ['Same-day rate', '72%'], ['Jobs/month', '180']]],
-];
-$def_zones = [
-  ['level' => 'fast', 'lbl' => 'Gwinnett · Core', 'time' => '1.8', 'suffix' => 'hr', 'area' => 'Bethlehem & ring', 'desc' => 'From booking to doorbell. HQ proximity + dense routes keep this zone fastest.', 'bar' => ''],
-  ['level' => 'fast', 'lbl' => 'Barrow & Jackson · North', 'time' => '2.4', 'suffix' => 'hr', 'area' => 'Lawrenceville, Winder', 'desc' => 'Two dedicated vans cover this zone all day; same-day in 88% of cases.', 'bar' => '85%'],
-  ['level' => 'med', 'lbl' => 'Athens corridor · South', 'time' => '3.2', 'suffix' => 'hr', 'area' => 'Lawrenceville, Auburn', 'desc' => 'Slightly longer routing. Call before 11 AM for same-day; after, next morning.', 'bar' => ''],
-  ['level' => 'slow', 'lbl' => 'Edge zones', 'time' => 'Next', 'suffix' => 'day', 'area' => 'Outer ring', 'desc' => 'Outside our daily route. We schedule for the following morning at first window.', 'bar' => ''],
-];
-$def_features = ['After-hours emergency dispatch', 'NSF/health-code compliance', 'Insurance & warranty billing', 'Net-30 terms available', 'Multi-unit volume pricing', 'COI on request'];
-$def_comstats = [['Active commercial accounts', '54', ''], ['Avg after-hours response', '2.1', 'hr'], ['Multi-unit property portfolios', '8', ''], ['Repeat-business rate', '92', '%']];
-$def_faq = [
-  ['q' => 'Do you charge extra for outer-ring cities?', 'a' => 'No — flat-rate pricing is identical across all 14 cities. The only difference is scheduling: outer-ring areas may be next-day rather than same-day.'],
-  ['q' => "What if my city isn't listed?", 'a' => "Call us — we may still cover you, or we'll refer a vetted partner. We're expanding our coverage area regularly."],
-  ['q' => 'How fast can you actually get here?', 'a' => 'In our core Gwinnett zone, often within 2 hours. Outer areas, same-day if you call before noon, otherwise next morning.'],
-  ['q' => 'Do you cover commercial accounts everywhere?', 'a' => 'Yes — commercial service covers our entire area with after-hours emergency dispatch, including the outer ring.'],
-];
-$def_signals = [
-  ['b' => 'Same-day across 14 cities', 'sub' => 'Call before noon'],
-  ['b' => '3-month warranty', 'sub' => 'Parts & labor'],
-  ['b' => 'Flat-rate pricing', 'sub' => 'All 14 cities'],
-];
-
-$regions  = hf_pg_rows('regions', $def_regions);
-$zones    = hf_pg_rows('zones', $def_zones);
-$features = hf_pg_rows('com_features', array_map(function ($t) { return ['text' => $t]; }, $def_features));
-$comstats = hf_pg_rows('sa_com_stats', array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $def_comstats));
-$faqs     = hf_pg_rows('faq', $def_faq);
-$signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' => $s['b'], 'sub' => $s['sub']]; }, $def_signals));
+/* ---- Defaults: hf_service_areas_defaults() in inc/page-defaults.php (editable via the page's ACF fields).
+ *      Cities, regions and counts follow Theme Settings → Service ZIPs — see inc/service-area.php. ---- */
+$D        = hf_service_areas_defaults();
+$regions  = hf_pg_rows('regions', $D['regions']);
+$zones    = hf_pg_rows('zones', $D['zones']);
+$features = hf_pg_rows('com_features', array_map(function ($t) { return ['text' => $t]; }, $D['com_features']));
+$comstats = hf_pg_rows('sa_com_stats', array_map(function ($s) { return ['k' => $s[0], 'v' => $s[1], 'suffix' => $s[2]]; }, $D['com_stats']));
+$faqs     = hf_pg_rows('faq', $D['faq']);
 ?>
 
 <main id="main">
@@ -72,9 +43,9 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
   <section class="sa-hero" aria-labelledby="hero-h">
     <div class="sa-hero__grid">
       <div>
-        <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_pg('hero_eyebrow', sprintf(__('%1$d cities · %2$d ZIPs · same-day', 'hamersfix'), $cities, $zips))); ?></span>
-        <h1 id="hero-h"><?php echo hf_kses_inline(hf_pg('hero_h1', 'Serving the <em>Northeast Georgia</em> — 14 cities, one local team.')); ?></h1>
-        <p class="lede"><?php echo esc_html(hf_pg('hero_lede', 'We cover the Gwinnett, Barrow and Athens area end-to-end. 8 service vans on the road, 6 days a week, with parts for the top 12 brands stocked on every truck.')); ?></p>
+        <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_area_text(hf_pg('hero_eyebrow', $D['hero_eyebrow']))); ?></span>
+        <h1 id="hero-h"><?php echo hf_kses_inline(hf_area_text(hf_pg('hero_h1', $D['hero_h1']))); ?></h1>
+        <p class="lede"><?php echo esc_html(hf_area_text(hf_pg('hero_lede', $D['hero_lede']))); ?></p>
         <div class="ctas">
           <a class="btn btn--cta btn--lg" href="tel:<?php echo esc_attr($phone_l); ?>" data-call-tracking="sa-hero">
             <svg width="18" height="18" viewBox="0 0 24 24" class="ic-stroke" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
@@ -123,7 +94,7 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
       <div class="s__head" style="padding:0; margin-bottom:32px">
         <span class="eyebrow"><?php esc_html_e('Coverage map', 'hamersfix'); ?></span>
         <h2 id="map-h"><?php echo esc_html(hf_pg('map_h2', __("Where you'll find our vans", 'hamersfix'))); ?></h2>
-        <p><?php echo esc_html(hf_pg('map_intro', 'Gwinnett and Athens corridor — across Gwinnett, Barrow, Walton, Jackson and Oconee — from Lawrenceville east to Statham, north through Hoschton and Braselton, south to Monroe and Loganville. Beyond? We refer to vetted partners.')); ?></p>
+        <p><?php echo esc_html(hf_area_text(hf_pg('map_intro', $D['map_intro']))); ?></p>
       </div>
       <?php get_template_part('template-parts/sa-coverage-map'); ?>
     </div>
@@ -137,7 +108,7 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
       <p><?php echo esc_html(hf_pg('cities_intro', 'Click your city for hyper-local info — local technician profiles, response time, top brands serviced in that ZIP cluster.')); ?></p>
     </div>
     <div class="s__body">
-      <div class="regions">
+      <div class="regions<?php echo in_array(count($regions), [2, 4], true) ? ' regions--2' : ''; ?>">
         <?php foreach ($regions as $r) :
           $featured = !empty($r['featured']);
           $pill_cta = !empty($r['pill_cta']);
@@ -247,7 +218,7 @@ $signals  = hf_pg_rows('final_signals', array_map(function ($s) { return ['b' =>
           if (!$q) continue; ?>
           <details<?php echo $i === 0 ? ' open' : ''; ?>>
             <summary><?php echo esc_html($q); ?></summary>
-            <p><?php echo esc_html(isset($f['a']) ? $f['a'] : ''); ?></p>
+            <p><?php echo esc_html(hf_area_text(isset($f['a']) ? $f['a'] : '')); ?></p>
           </details>
         <?php endforeach; ?>
       </div>

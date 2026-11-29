@@ -284,7 +284,7 @@ function hf_zip_hint() {
   if ($hint) return $hint;
   return sprintf(
     /* translators: %d = number of cities served */
-    _n('We service %d city across the Gwinnett, Barrow & Athens area.', 'We service %d cities across the Gwinnett, Barrow & Athens area.', hf_count_cities(), 'hamersfix'),
+    _n('We service %d city between east metro Atlanta and Athens.', 'We service %d cities from east metro Atlanta to Athens.', hf_count_cities(), 'hamersfix'),
     hf_count_cities()
   );
 }

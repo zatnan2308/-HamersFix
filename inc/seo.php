@@ -26,7 +26,7 @@ function hf_meta_description() {
     return wp_strip_all_tags($d);
   }
   if (is_singular()) {
-    $d = hf_field('seo_description', '');
+    $d = hf_area_text(hf_field('seo_description', '')); // {cities} / {zips} → live counts
     if (!$d) {
       $excerpt = get_the_excerpt();
       $d = $excerpt ? $excerpt : wp_trim_words(wp_strip_all_tags(get_post_field('post_content', get_the_ID())), 30);
@@ -63,7 +63,7 @@ add_filter('pre_get_document_title', function ($title) {
     if ($t) return $t;
   } elseif (is_singular()) {
     $t = hf_field('seo_title', '');
-    if ($t) return $t;
+    if ($t) return hf_area_text($t); // {cities} / {zips} → live counts
   }
   return $title;
 });

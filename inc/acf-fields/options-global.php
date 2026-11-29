@@ -52,7 +52,7 @@ add_action('acf/init', function () {
       /* ---- Service Area / ZIP ---- */
       ['key' => 'field_hf_tab_area', 'label' => 'Service Area / ZIP', 'type' => 'tab'],
       ['key' => 'field_hf_zips', 'label' => 'Service ZIPs', 'name' => 'service_zips', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add city',
-        'instructions' => 'Single source of truth for the ZIP checker, area lists, footer and schema. Multiple ZIPs per city: comma-separated.',
+        'instructions' => 'Single source of truth for the ZIP checker, the area lists, the footer (first six cities), the coverage maps, the region cards on the Service Areas page, the city / ZIP counts in the texts and the schema. Multiple ZIPs per city: comma-separated. Keep it identical to the work area in your scheduling system.',
         'sub_fields' => [
           ['key' => 'field_hf_zip_city',  'label' => 'City', 'name' => 'city', 'type' => 'text'],
           ['key' => 'field_hf_zip_codes', 'label' => 'ZIP code(s)', 'name' => 'zips', 'type' => 'text'],

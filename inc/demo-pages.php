@@ -339,7 +339,7 @@ function hf_demo_apply_pages($overwrite, &$count) {
         'pill' => $r['pill'], 'featured' => !empty($r['featured']), 'pill_cta' => !empty($r['pill_cta']),
         'title' => $r['title'], 'meta' => $r['meta'],
         'cities' => hf_demo_lines($r['cities']),
-        'stats' => hf_demo_map(array_map(function ($s) { return ['label' => $s[0], 'value' => $s[1]]; }, $r['stats']), ['label', 'value']),
+        'stats' => hf_demo_map(array_map(function ($s) { return ['label' => $s[0], 'value' => $s[1]]; }, isset($r['stats']) ? $r['stats'] : []), ['label', 'value']),
       ];
     }
     hf_demo_set('regions', $regions, $pid, $overwrite, $count);
@@ -490,8 +490,8 @@ function hf_demo_apply_seo($overwrite, &$count) {
       'Contact HamersFix — Call, Book or Email | Northeast Georgia',
       'Reach HamersFix appliance repair: call our dispatcher, book online, or email. Real person, under-60-second wait, serving Northeast Georgia seven days a week.'],
     ['template-service-areas.php', 'service-areas',
-      'Service Areas — 14 Cities in Northeast Georgia | HamersFix',
-      'HamersFix covers 14 cities across Gwinnett, Barrow and the Athens area — Bethlehem, Lawrenceville, Winder, Monroe and more. Same-day appliance repair, flat-rate pricing.'],
+      'Service Areas — {cities} Cities in Northeast Georgia | HamersFix',
+      'HamersFix covers {cities} cities from east metro Atlanta to Athens — Bethlehem, Winder, Lawrenceville, Athens, Monroe, Conyers and more. Same-day appliance repair, flat-rate pricing.'],
     ['template-services.php', 'appliance-repair-services',
       'Appliance Repair Services in Northeast Georgia | HamersFix',
       'We repair refrigerators, washers, dryers, dishwashers, ovens and cooktops across Northeast Georgia. Same-day service, flat-rate pricing, a 3-month parts & labor warranty.'],
