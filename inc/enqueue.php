@@ -35,6 +35,12 @@ add_action('wp_enqueue_scripts', function () {
   wp_enqueue_script('hf-scrolltop', "$uri/assets/js/scroll-top.js", [], $ver, true);
   wp_enqueue_script('hf-zip',       "$uri/assets/js/zip-checker.js", [], $ver, true);
 
+  // "Recent repairs" gallery (rendered from footer.php on every page that shows it).
+  if (function_exists('hf_work_enabled') && hf_work_enabled()) {
+    wp_enqueue_style('hf-work', "$uri/assets/css/work.css", ['hf-pages'], $ver);
+    wp_enqueue_script('hf-work', "$uri/assets/js/work.js", [], $ver, true);
+  }
+
   // Data for the real ZIP checker.
   $d = hf_defaults();
   wp_localize_script('hf-zip', 'HF_ZIP', [
@@ -50,7 +56,7 @@ add_action('wp_enqueue_scripts', function () {
 
 /** Add defer to our front-end scripts. */
 add_filter('script_loader_tag', function ($tag, $handle) {
-  $deferred = ['hf-nav', 'hf-scrolltop', 'hf-zip'];
+  $deferred = ['hf-nav', 'hf-scrolltop', 'hf-zip', 'hf-work'];
   if (in_array($handle, $deferred, true) && strpos($tag, ' defer') === false) {
     $tag = str_replace(' src', ' defer src', $tag);
   }

@@ -220,7 +220,7 @@
         push('section_view', key, h ? txt(h) : '');
       });
     }, { threshold: [0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5] });
-    Array.prototype.forEach.call(document.querySelectorAll('main section[id], main section[aria-labelledby], #request, #request-now'), function (el) { io.observe(el); });
+    Array.prototype.forEach.call(document.querySelectorAll('main section[id], main section[aria-labelledby], #work, #request, #request-now'), function (el) { io.observe(el); });
   }
 
   /* ---------------- clicks ---------------- */
@@ -270,7 +270,7 @@
       push('outbound_click', loc, (url.host + url.pathname).slice(0, MAX_LABEL), null, { now: true });
       return;
     }
-    var isButtonish = el.classList.contains('btn') || /(^|\s)(btn-cta|book|prob|type-card|brand-card|prem|cta-btn|mega__all|lf-hero|req__band-cta)(\s|$)/.test(el.className || '');
+    var isButtonish = el.classList.contains('btn') || /(^|\s)(btn-cta|book|prob|type-card|brand-card|prem|cta-btn|mega__all|lf-hero|req__band-cta|pfolio__item)(\s|$)/.test(el.className || '');
     if (url.pathname === window.location.pathname && url.hash) { push('cta_click', loc, txt(el) || url.hash); return; }
     if (NAV_AREAS[loc] && !isButtonish) push('nav_click', loc, txt(el));
     else push(isButtonish ? 'cta_click' : 'nav_click', loc, txt(el));

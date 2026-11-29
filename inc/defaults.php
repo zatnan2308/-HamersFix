@@ -70,6 +70,12 @@ function hf_defaults() {
       'band_title' => 'Same-day service available now',
       'band_text'  => 'Don’t wait days for a repair — our technicians can often fix your appliance today.',
     ],
+    // "Recent repairs" gallery above the request block (template-parts/work-gallery.php).
+    'work' => [
+      'eyebrow' => 'Real jobs · No stock photos',
+      'h2'      => 'Recent repairs from our technicians',
+      'intro'   => 'Photos and videos our technicians took on real service calls — washers, dryers, dishwashers, ranges and refrigerators opened up, diagnosed and repaired.',
+    ],
     'hours' => [
       ['label' => 'Monday – Friday', 'open' => '7 AM',  'close' => '9 PM', 'closed' => false],
       ['label' => 'Saturday',        'open' => '8 AM',  'close' => '8 PM', 'closed' => false],

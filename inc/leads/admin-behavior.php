@@ -377,6 +377,7 @@ function hf_la_area_label($slug) {
     'request'       => __('Request form (pre-footer)', 'hamersfix'),
     'request-now'   => __('Hero request form', 'hamersfix'),
     'contact-form'  => __('Contact page form', 'hamersfix'),
+    'work'          => __('Work gallery', 'hamersfix'),
     'faq'           => __('FAQ', 'hamersfix'),
     'faq-h'         => __('FAQ', 'hamersfix'),
     'zip-checker'   => __('ZIP checker', 'hamersfix'),
