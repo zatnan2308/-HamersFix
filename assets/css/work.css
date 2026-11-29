@@ -6,7 +6,7 @@
 
 .pfolio {
   --pf-h: clamp(264px, 27vw, 360px);                                   /* card height */
-  --pf-edge: max(24px, calc((100% - var(--container)) / 2 + 24px));    /* container's left edge */
+  --pf-edge: 24px;                                                     /* side gutter, same as .container */
   position: relative;
   overflow: hidden;
   scroll-margin-top: 90px;
@@ -51,14 +51,18 @@
 .pfolio__chip.is-on { background: #fff; border-color: #fff; color: var(--brand-900); }
 .pfolio__n { font: 500 12px/1 var(--ff-mono); opacity: .66; }
 
-/* — The strip: bleeds to the right edge, starts on the container's left edge — */
+/* — The strip: as wide as the container and centred with it; cards scroll inside
+     and fade out in the side gutters instead of running off to the screen edge — */
 .pfolio__track {
   display: flex; gap: 16px;
-  margin: 0; padding: 4px var(--pf-edge) 14px; list-style: none;
+  max-width: var(--container); margin: 0 auto; padding: 4px var(--pf-edge) 14px; list-style: none;
   overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--pf-edge);
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--pf-edge), #000 calc(100% - var(--pf-edge)), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--pf-edge), #000 calc(100% - var(--pf-edge)), transparent 100%);
 }
+.pfolio__track:focus-visible { -webkit-mask-image: none; mask-image: none; }   /* keep the whole focus ring visible */
 .pfolio__track::-webkit-scrollbar { display: none; }
 .pfolio__cell { flex: none; height: var(--pf-h); scroll-snap-align: start; }
 .pfolio__cell--p { width: calc(var(--pf-h) * .75); }
@@ -149,7 +153,7 @@ html.pfbox-on { overflow: hidden; }
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .pfolio__filters::-webkit-scrollbar { display: none; }
-  .pfolio__track { gap: 12px; }
+  .pfolio__track { gap: 12px; -webkit-mask-image: none; mask-image: none; }   /* phones: plain edge-to-edge swipe strip */
   .pfolio__cell--l { width: min(calc(var(--pf-h) * 1.3333), 86vw); }
   .pfolio__ttl { font-size: 13px; -webkit-line-clamp: 3; line-clamp: 3; }
   .pfolio__play { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
