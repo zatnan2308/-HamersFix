@@ -62,7 +62,7 @@ function hf_about_items() {
   return [
     ['icon' => 'about',  'title' => __('About HamersFix', 'hamersfix'),  'short_desc' => __('Our story, license & team', 'hamersfix'),      'url' => hf_page_url('about', '#')],
     ['icon' => 'brands', 'title' => __('Brands we service', 'hamersfix'), 'short_desc' => __('Sub-Zero, Wolf, Samsung & more', 'hamersfix'), 'url' => hf_page_url('brands', '#')],
-    ['icon' => 'areas',  'title' => __('Service areas', 'hamersfix'),     'short_desc' => __('14 cities across NE Georgia', 'hamersfix'),    'url' => hf_page_url('service-areas', '#')],
+    ['icon' => 'areas',  'title' => __('Service areas', 'hamersfix'),     'short_desc' => sprintf(__('%d cities across NE Georgia', 'hamersfix'), hf_count_cities()),    'url' => hf_page_url('service-areas', '#')],
   ];
 }
 

@@ -33,7 +33,7 @@ $values  = hf_pg_rows('value_cards', $d['values']['cards']);
 $pillars = hf_pg_rows('trust_pillars', $d['trust']['pillars']);
 $hbcards = hf_pg_rows('hb_cards', $d['hb']['cards']);
 $promise = hf_pg_rows('promise_steps', $d['promise']['steps']);
-$acards  = hf_pg_rows('area_cards', $d['areas']['cards']);
+$acards  = hf_pg_rows('area_cards', hf_area_cards()); // default: the regions of Theme Settings → Service ZIPs
 $bcols   = hf_pg_rows('brand_cols', $d['brands']['cols']);
 $fitems  = hf_pg_rows('friendly_items', array_map(function ($t) { return ['text' => $t]; }, $d['friendly']['items']));
 
@@ -81,7 +81,7 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
             <?php foreach ($witems as $it) : ?>
               <li>
                 <span class="ic"><?php echo hf_kses_svg(isset($it['icon']) ? $it['icon'] : ''); /* SVG-only allowlist */ ?></span>
-                <span class="tx"><?php echo esc_html(isset($it['title']) ? $it['title'] : ''); ?><small><?php echo esc_html(isset($it['sub']) ? $it['sub'] : ''); ?></small></span>
+                <span class="tx"><?php echo esc_html(hf_area_text(isset($it['title']) ? $it['title'] : '')); ?><small><?php echo esc_html(hf_area_text(isset($it['sub']) ? $it['sub'] : '')); ?></small></span>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -184,14 +184,14 @@ $svg_com = '<svg viewBox="0 0 200 140" fill="none"><rect x="20" y="20" width="16
     <div class="s__head">
       <span class="eyebrow"><?php echo esc_html(hf_pg('areas_eyebrow', $d['areas']['eyebrow'])); ?></span>
       <h2 id="areas-h"><?php echo esc_html(hf_pg('areas_h2', $d['areas']['h2'])); ?></h2>
-      <p><?php echo esc_html(hf_pg('areas_intro', $d['areas']['intro'])); ?></p>
+      <p><?php echo esc_html(hf_area_text(hf_pg('areas_intro', $d['areas']['intro']))); ?></p>
     </div>
     <div class="s__body">
       <div class="areas-list">
         <?php foreach ($acards as $a) : ?>
           <a class="area-card" href="<?php echo esc_url($areas_url); ?>">
             <div class="num"><?php echo esc_html(isset($a['num']) ? $a['num'] : ''); ?></div>
-            <h4><?php echo esc_html(isset($a['title']) ? $a['title'] : ''); ?></h4>
+            <h4><?php echo esc_html(hf_area_text(isset($a['title']) ? $a['title'] : '')); ?></h4>
             <div class="cities"><?php echo esc_html(isset($a['cities']) ? $a['cities'] : ''); ?></div>
             <div class="arrow"><span><?php echo esc_html(isset($a['link']) ? $a['link'] : __('View area', 'hamersfix')); ?></span><span>→</span></div>
           </a>

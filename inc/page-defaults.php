@@ -106,13 +106,8 @@ function hf_commercial_defaults() {
     'areas' => [
       'eyebrow' => 'Local coverage',
       'h2'      => 'Commercial appliance repair across Northeast Georgia',
-      'intro'   => 'HamersFix helps local businesses across Gwinnett, Barrow, Walton, Jackson and Oconee counties get equipment repair support when they need it.',
-      'cards'   => [
-        ['num' => 'Area 1 · HQ region', 'title' => 'Bethlehem & Gwinnett Core', 'cities' => 'Bethlehem · Lawrenceville · Snellville · Dacula · Grayson · Auburn', 'link' => 'View area'],
-        ['num' => 'Area 2 · Daily routes', 'title' => 'Barrow & Jackson', 'cities' => 'Winder · Statham · Braselton · Hoschton', 'link' => 'View area'],
-        ['num' => 'Area 3 · Outer ring', 'title' => 'Walton & Oconee', 'cities' => 'Monroe · Loganville · Bogart · Watkinsville', 'link' => 'View area'],
-        ['num' => 'Area 4 · Full map', 'title' => '14 cities · 18 ZIPs', 'cities' => 'Full coverage map with response times by zone', 'link' => 'View map'],
-      ],
+      'intro'   => 'HamersFix helps local businesses from east metro Atlanta to Athens — Gwinnett, Barrow, Walton, Clarke, Oconee, DeKalb, Rockdale and Newton counties — get equipment repair support when they need it.',
+      // the area cards are built from Theme Settings → Service ZIPs: hf_area_cards() in inc/service-area.php
       'cta_note'  => "Don't see your city?",
       'cta_text'  => " Call us and we'll check availability for your exact location.",
     ],
@@ -163,7 +158,7 @@ function hf_about_defaults() {
       'vis_h3'  => 'One team. One number. One promise.',
       'items'   => [
         ['icon' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l3-9 4 6 4-3 4 9 3-3"/></svg>', 'title' => 'Same-day service available', 'sub' => 'Most ZIPs · book before noon'],
-        ['icon' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-7 8-13a8 8 0 10-16 0c0 6 8 13 8 13z"/><circle cx="12" cy="9" r="3"/></svg>', 'title' => '14 cities · 18 ZIPs', 'sub' => 'Gwinnett, Barrow & Athens area'],
+        ['icon' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-7 8-13a8 8 0 10-16 0c0 6 8 13 8 13z"/><circle cx="12" cy="9" r="3"/></svg>', 'title' => '{cities} cities · {zips} ZIPs', 'sub' => 'East metro Atlanta to Athens'],
         ['icon' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>', 'title' => '3-month parts & labor warranty', 'sub' => 'On every completed repair'],
         ['icon' => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'title' => 'Open 7 days a week', 'sub' => 'Mon–Fri 7 AM–9 PM · weekends too'],
       ],
@@ -213,13 +208,8 @@ function hf_about_defaults() {
     'areas' => [
       'eyebrow' => 'Local service areas',
       'h2'      => 'Proudly serving Northeast Georgia and nearby communities',
-      'intro'   => 'HamersFix helps homeowners and local businesses across Gwinnett, Barrow, Walton, Jackson and Oconee counties get appliance repair support when they need it.',
-      'cards'   => [
-        ['num' => 'Area 1 · HQ region', 'title' => 'Bethlehem & Gwinnett Core', 'cities' => 'Bethlehem · Lawrenceville · Snellville · Dacula · Grayson · Auburn', 'link' => 'View area'],
-        ['num' => 'Area 2 · Daily routes', 'title' => 'Barrow & Jackson', 'cities' => 'Winder · Statham · Braselton · Hoschton', 'link' => 'View area'],
-        ['num' => 'Area 3 · Outer ring', 'title' => 'Walton & Oconee', 'cities' => 'Monroe · Loganville · Bogart · Watkinsville', 'link' => 'View area'],
-        ['num' => 'Area 4 · Full map', 'title' => '14 cities · 18 ZIPs', 'cities' => 'Full coverage map with response times by zone', 'link' => 'View map'],
-      ],
+      'intro'   => 'HamersFix helps homeowners and local businesses from east metro Atlanta to Athens — Gwinnett, Barrow, Walton, Clarke, Oconee, DeKalb, Rockdale and Newton counties — get appliance repair support when they need it.',
+      // the area cards are built from Theme Settings → Service ZIPs: hf_area_cards() in inc/service-area.php
       'cta_note' => "Don't see your city?",
       'cta_text' => " Call us and we'll check availability for your exact location.",
     ],

@@ -84,6 +84,20 @@ function hf_area_regions() {
   return $out;
 }
 
+/** Region cards for the "service areas" strips on the About and Commercial pages. */
+function hf_area_cards() {
+  $out = [];
+  foreach (hf_area_regions() as $i => $r) {
+    $out[] = [
+      'num'    => sprintf(__('Area %1$d · %2$s', 'hamersfix'), $i + 1, $r['pill']),
+      'title'  => $r['title'],
+      'cities' => implode(' · ', $r['cities']),
+      'link'   => __('View area', 'hamersfix'),
+    ];
+  }
+  return $out;
+}
+
 /** City centre coordinates [lat, lon] for the maps. */
 function hf_area_geo() {
   return [

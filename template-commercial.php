@@ -37,7 +37,7 @@ $downtime = hf_pg_rows('downtime', $d['downtime']['cards']);
 $pillars  = hf_pg_rows('trust_pillars', $d['trust']['pillars']);
 $blist    = hf_pg_rows('brand_list', array_map(function ($t) { return ['name' => $t]; }, $d['brands']['list']));
 $steps    = hf_pg_rows('process_steps', $d['process']['steps']);
-$acards   = hf_pg_rows('area_cards', $d['areas']['cards']);
+$acards   = hf_pg_rows('area_cards', hf_area_cards()); // default: the regions of Theme Settings → Service ZIPs
 $faqs     = hf_pg_rows('faq', $d['faq']['items']);
 
 /** Coerce a chips/cities value (array, ACF rows, or comma/newline string) to a flat string array. */
@@ -216,14 +216,14 @@ function hf_com_list($v) {
     <div class="s__head">
       <span class="eyebrow"><?php echo esc_html(hf_pg('areas_eyebrow', $d['areas']['eyebrow'])); ?></span>
       <h2 id="areas-h"><?php echo esc_html(hf_pg('areas_h2', $d['areas']['h2'])); ?></h2>
-      <p><?php echo esc_html(hf_pg('areas_intro', $d['areas']['intro'])); ?></p>
+      <p><?php echo esc_html(hf_area_text(hf_pg('areas_intro', $d['areas']['intro']))); ?></p>
     </div>
     <div class="s__body">
       <div class="areas-list">
         <?php foreach ($acards as $a) : ?>
           <a class="area-card" href="<?php echo esc_url($areas_url); ?>">
             <div class="num"><?php echo esc_html(isset($a['num']) ? $a['num'] : ''); ?></div>
-            <h4><?php echo esc_html(isset($a['title']) ? $a['title'] : ''); ?></h4>
+            <h4><?php echo esc_html(hf_area_text(isset($a['title']) ? $a['title'] : '')); ?></h4>
             <div class="cities"><?php echo esc_html(isset($a['cities']) ? $a['cities'] : ''); ?></div>
             <div class="arrow"><span><?php echo esc_html(isset($a['link']) ? $a['link'] : __('View area', 'hamersfix')); ?></span><span>→</span></div>
           </a>

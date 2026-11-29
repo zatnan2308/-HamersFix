@@ -111,7 +111,7 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('areas_eyebrow', $d['areas']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('areas_h2',      $d['areas']['h2'],      $pid, $overwrite, $count);
     hf_demo_set('areas_intro',   $d['areas']['intro'],   $pid, $overwrite, $count);
-    hf_demo_set('area_cards', hf_demo_map($d['areas']['cards'], ['num', 'title', 'cities', 'link']), $pid, $overwrite, $count);
+    // area_cards stay empty: the cards follow Theme Settings → Service ZIPs (hf_area_cards())
     hf_demo_set('areas_cta_note', $d['areas']['cta_note'], $pid, $overwrite, $count);
     hf_demo_set('areas_cta_text', $d['areas']['cta_text'], $pid, $overwrite, $count);
 
@@ -168,7 +168,7 @@ function hf_demo_apply_pages($overwrite, &$count) {
     hf_demo_set('areas_eyebrow', $d['areas']['eyebrow'], $pid, $overwrite, $count);
     hf_demo_set('areas_h2',      $d['areas']['h2'],      $pid, $overwrite, $count);
     hf_demo_set('areas_intro',   $d['areas']['intro'],   $pid, $overwrite, $count);
-    hf_demo_set('area_cards', hf_demo_map($d['areas']['cards'], ['num', 'title', 'cities', 'link']), $pid, $overwrite, $count);
+    // area_cards stay empty: the cards follow Theme Settings → Service ZIPs (hf_area_cards())
     hf_demo_set('areas_cta_note', $d['areas']['cta_note'], $pid, $overwrite, $count);
     hf_demo_set('areas_cta_text', $d['areas']['cta_text'], $pid, $overwrite, $count);
 
