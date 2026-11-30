@@ -86,12 +86,7 @@ function hf_schema_localbusiness() {
 
   // sameAs (social + google reviews).
   $same = [];
-  $social = hf_opt('social', []);
-  if (is_array($social)) {
-    foreach ($social as $s) {
-      if (!empty($s['url'])) $same[] = $s['url'];
-    }
-  }
+  foreach (hf_social_links() as $s) $same[] = $s['url'];
   $gr = hf_opt('google_reviews_url', '');
   if ($gr) $same[] = $gr;
   if ($same) $b['sameAs'] = array_values(array_unique($same));
@@ -165,6 +160,8 @@ function hf_schema_faq() {
     $q = isset($row['q']) ? $row['q'] : '';
     $a = isset($row['a']) ? $row['a'] : '';
     if (!$q || !$a) continue;
+    // Same tokens the visible FAQ expands: city / ZIP counts and the diagnostic prices.
+    $a = hf_offer_text(hf_area_text($a));
     $items[] = [
       '@type'          => 'Question',
       'name'           => wp_strip_all_tags($q),

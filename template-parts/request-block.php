@@ -18,6 +18,8 @@ $hf_street  = hf_opt('address_street', hf_d('contact', 'address_street'));
 $hf_csz     = hf_opt('address_city_state_zip', hf_d('contact', 'address_city_state_zip'));
 $hf_areas   = hf_page_url('service-areas', '');
 $hf_diag    = hf_diagnostic_lines('');
+// The Commercial page quotes the commercial diagnostic, not the residential one.
+if (is_page_template('template-commercial.php') && hf_diag_commercial_line() !== '') $hf_diag['base'] = hf_diag_commercial_line();
 $hf_band_t  = hf_request_copy('band_title');
 $hf_band_x  = hf_request_copy('band_text');
 ?>

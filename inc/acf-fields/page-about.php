@@ -56,7 +56,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_ab_tr_eyebrow', 'label' => 'Eyebrow', 'name' => 'trust_eyebrow', 'type' => 'text', 'placeholder' => $d['trust']['eyebrow']],
       ['key' => 'field_hf_ab_tr_h2', 'label' => 'Heading', 'name' => 'trust_h2', 'type' => 'text', 'placeholder' => $d['trust']['h2']],
       ['key' => 'field_hf_ab_tr_intro', 'label' => 'Intro', 'name' => 'trust_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_ab_tr_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Pillar values (rating, $2M, license status) are marketing claims — confirm before publishing.'],
+      ['key' => 'field_hf_ab_tr_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Pillar values (rating, warranty, availability) are marketing claims — confirm before publishing. License and insurance details are not published on the site.'],
       ['key' => 'field_hf_ab_pillars', 'label' => 'Pillars', 'name' => 'trust_pillars', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add pillar', 'sub_fields' => [
         ['key' => 'field_hf_ab_pil_icon', 'label' => 'Icon SVG', 'name' => 'icon', 'type' => 'textarea', 'rows' => 2],
         ['key' => 'field_hf_ab_pil_val', 'label' => 'Value', 'name' => 'val', 'type' => 'text'],

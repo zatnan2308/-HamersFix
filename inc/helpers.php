@@ -71,6 +71,29 @@ function hf_warranty_text() { return hf_opt('warranty_text', hf_d('offers', 'war
 function hf_diag_price()       { return hf_opt('diag_price', hf_d('offers', 'diag_price')); }
 /** Combo diagnostic price (e.g. "$139"). */
 function hf_diag_combo_price() { return hf_opt('diag_combo_price', hf_d('offers', 'diag_combo_price')); }
+/** Commercial equipment diagnostic price (e.g. "$150"). */
+function hf_diag_commercial_price() { return hf_opt('diag_commercial_price', hf_d('offers', 'diag_commercial_price')); }
+
+/** "Commercial equipment diagnostic $150." — the Commercial page hero and its request block. */
+function hf_diag_commercial_line() {
+  $price = trim((string) hf_diag_commercial_price());
+  /* translators: %s: commercial diagnostic price */
+  return $price === '' ? '' : sprintf(__('Commercial equipment diagnostic %s.', 'hamersfix'), $price);
+}
+
+/**
+ * {diag} / {diag_combo} / {diag_commercial} in editable copy (FAQ answers) → the
+ * prices of Theme Settings → Offers, so a price is typed in one place only.
+ */
+function hf_offer_text($text) {
+  $text = (string) $text;
+  if (strpos($text, '{diag') === false) return $text;
+  return strtr($text, [
+    '{diag_commercial}' => (string) hf_diag_commercial_price(),
+    '{diag_combo}'      => (string) hf_diag_combo_price(),
+    '{diag}'            => (string) hf_diag_price(),
+  ]);
+}
 
 /**
  * Combo diagnostic label for a given appliance slug, or '' if none.
@@ -458,6 +481,43 @@ function hf_opt_rows($key, array $default_rows) {
 /** Trust badges (Options). */
 function hf_trust() {
   return hf_opt_rows('trust_badges', hf_defaults()['trust']);
+}
+
+/**
+ * Social profiles (Theme Settings → Social / SEO) — the footer, the Contact page and
+ * schema sameAs all read this list. Only rows with a real http(s) URL, no duplicates.
+ * @return array[] each: network (slug), label, url
+ */
+function hf_social_links() {
+  $names = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'x' => 'X', 'youtube' => 'YouTube', 'linkedin' => 'LinkedIn', 'google' => 'Google', 'yelp' => 'Yelp'];
+  $hosts = ['facebook.com' => 'facebook', 'fb.com' => 'facebook', 'instagram.com' => 'instagram', 'x.com' => 'x', 'twitter.com' => 'x', 'youtube.com' => 'youtube', 'linkedin.com' => 'linkedin', 'yelp.com' => 'yelp'];
+  $out = [];
+  foreach (hf_opt_rows('social', hf_defaults()['social']) as $row) {
+    if (!is_array($row)) continue;
+    $url = isset($row['url']) ? trim((string) $row['url']) : '';
+    if (!preg_match('#^https?://#i', $url) || isset($out[$url])) continue;
+    $net = isset($row['network']) ? $row['network'] : '';
+    if (is_array($net)) $net = isset($net['value']) ? $net['value'] : '';
+    $net  = strtolower(trim((string) $net));
+    $host = preg_replace('/^www\./', '', strtolower((string) parse_url($url, PHP_URL_HOST)));
+    if (!isset($names[$net])) $net = isset($hosts[$host]) ? $hosts[$host] : '';
+    $out[$url] = ['network' => $net, 'label' => $net !== '' ? $names[$net] : $host, 'url' => $url];
+  }
+  return array_values($out);
+}
+
+/** Icon for a social network (static markup, safe to print). */
+function hf_social_icon($network) {
+  $a = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ';
+  switch ($network) {
+    case 'facebook':
+      return $a . 'fill="currentColor"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.7V21z"/></svg>';
+    case 'instagram':
+      return $a . 'fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>';
+    case 'youtube':
+      return $a . 'fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg>';
+  }
+  return $a . 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 }
 
 /** Brand wall names as a flat array (home repeater 'brand_wall' or defaults). */

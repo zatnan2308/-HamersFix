@@ -33,7 +33,9 @@ function hf_commercial_defaults() {
 
   $d = [
     'hero' => [
-      'eyebrow' => '4.9 Google rating · Licensed & Insured',
+      // {rating} / {count} = Theme Settings → Google rating (inc/reviews.php); eyebrow_plain is shown until they are set.
+      'eyebrow' => '{rating} Google rating · {count} reviews',
+      'eyebrow_plain' => 'Commercial appliance service',
       'h1'      => 'Commercial appliance repair in <em>Northeast Georgia</em>',
       'lede'    => 'Restaurants, cafés, offices, rentals, and local businesses — we help keep commercial refrigeration, kitchen equipment, and laundry running.',
       'issues'  => ['Refrigeration issues', 'Cooking equipment', 'Laundry / dishwashing', 'Downtime emergency'],
@@ -74,7 +76,7 @@ function hf_commercial_defaults() {
       'h2'      => 'Clear, friendly commercial equipment support',
       'intro'   => 'Downtime costs money. We work to get you scheduled fast, explain the issue clearly, and respect your operating hours.',
       'pillars' => [
-        ['icon' => $ic['shield'], 'val' => 'Licensed', 'lbl' => '+ Bonded & Insured', 'sub' => "$2M general liability + workers' comp on every employee"],
+        ['icon' => $ic['shield'], 'val' => '3-month', 'lbl' => 'Parts & labor warranty', 'sub' => 'In writing on every completed repair'],
         ['icon' => $ic['star'], 'val' => '4.9★', 'lbl' => 'Local reviews', 'sub' => 'Verified rating from Northeast Georgia customers'],
         ['icon' => $ic['clock'], 'val' => 'Same-day', 'lbl' => 'Availability', 'sub' => 'Subject to your location, schedule, and equipment'],
         ['icon' => $ic['home'], 'val' => 'Both', 'lbl' => 'Residential + Commercial', 'sub' => 'Homes, restaurants, cafés, rentals, offices'],
@@ -120,7 +122,8 @@ function hf_commercial_defaults() {
         ['q' => 'How fast can you respond to commercial equipment downtime?', 'a' => "Same-day availability for most commercial calls. After-hours emergency dispatch is available for active commercial accounts — call our line directly and we'll route the closest technician."],
         ['q' => 'What types of commercial refrigeration do you service?', 'a' => 'Reach-in coolers and freezers, walk-ins, prep tables, ice makers, undercounter units, display cases, beverage units. We handle compressor work, temperature loss, ice production issues, and electronic controls.'],
         ['q' => 'Do you service commercial kitchen and cooking equipment?', 'a' => 'Yes — ovens, ranges, grills, fryers, steamers, mixers, and prep equipment. Common issues include heat / ignition problems, electronic controls, and mechanical failures.'],
-        ['q' => 'How is pricing handled for commercial repair?', 'a' => 'We provide a clear estimate after diagnosis. Multi-unit operators and property managers get volume pricing; Net-30 terms available for active commercial accounts.'],
+        // {diag_commercial} = Theme Settings → Offers → Commercial diagnostic price (hf_offer_text).
+        ['q' => 'How is pricing handled for commercial repair?', 'a' => 'The commercial equipment diagnostic is {diag_commercial}. We provide a clear estimate after diagnosis. Multi-unit operators and property managers get volume pricing; Net-30 terms available for active commercial accounts.'],
         ['q' => 'Do you offer maintenance contracts for restaurants?', 'a' => 'Yes. Preventative maintenance contracts are available for restaurants, cafés, and multi-unit operators — quarterly or semi-annual visits to inspect, clean, and replace common wear parts before they fail.'],
       ],
     ],
@@ -176,10 +179,10 @@ function hf_about_defaults() {
     ],
     'trust' => [
       'eyebrow' => 'Trust & peace of mind',
-      'h2'      => 'Licensed, insured, and ready to help',
+      'h2'      => 'Local, reliable, and ready to help',
       'intro'   => 'Choosing an appliance repair company means trusting someone in your home or business. HamersFix is built around professionalism, clear communication, and reliable local service.',
       'pillars' => [
-        ['icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>', 'val' => 'Licensed', 'lbl' => '+ Bonded & Insured', 'sub' => "Licensing in progress · $2M general liability + workers' comp"],
+        ['icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>', 'val' => '3-month', 'lbl' => 'Parts & labor warranty', 'sub' => 'In writing on every completed repair'],
         ['icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9 12 2"/></svg>', 'val' => '4.9★', 'lbl' => 'Local reviews', 'sub' => 'Verified Google rating across Gwinnett & Barrow customers'],
         ['icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'val' => 'Same-day', 'lbl' => 'Availability', 'sub' => 'Subject to your location, schedule, and appliance issue'],
         ['icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9v12h14V9"/><rect x="9" y="13" width="6" height="8"/></svg>', 'val' => 'Both', 'lbl' => 'Residential + Commercial', 'sub' => 'Homes, rentals, restaurants, cafés, offices, local businesses'],
@@ -391,7 +394,7 @@ function hf_brands_defaults() {
       'promo_eyebrow' => 'Commercial repair',
       'promo_h3'   => 'Same-day. After-hours. Net-30.',
       'promo_p'    => "We work with multi-unit operators, single restaurants, laundromats, and property managers. A broken cooler at 11 PM doesn't wait for a 9–5 service window.",
-      'promo_list' => ['After-hours emergency dispatch', 'NSF/health-code-compliant work', 'Insurance & warranty billing', 'Maintenance contracts', 'Multi-unit volume pricing', 'COI on request'],
+      'promo_list' => ['After-hours emergency dispatch', 'NSF/health-code-compliant work', 'Insurance & warranty billing', 'Maintenance contracts', 'Multi-unit volume pricing', 'Scheduling around your hours'],
       'promo_cta'  => 'Request a B2B quote',
       'brands_h3'  => 'Commercial brands we service',
       'brands_meta'=> '14+ makers across refrigeration, cooking, & laundry',
@@ -537,7 +540,7 @@ function hf_service_areas_defaults() {
     'zones' => [], // real arrival data only: the section is hidden until zones are entered on the page
     'com_h2'    => 'Restaurants & multi-unit property managers — anywhere in our zone.',
     'com_intro' => 'Single restaurants, laundromats, multi-family complexes, prep kitchens. Same map, expanded service hours. After-hours emergency dispatch; maintenance contracts available for recurring portfolios.',
-    'com_features' => ['After-hours emergency dispatch', 'NSF/health-code compliance', 'Insurance & warranty billing', 'Net-30 terms available', 'Multi-unit volume pricing', 'COI on request'],
+    'com_features' => ['After-hours emergency dispatch', 'NSF/health-code compliance', 'Insurance & warranty billing', 'Net-30 terms available', 'Multi-unit volume pricing', 'Scheduling around your hours'],
     'com_stats' => [['Active commercial accounts', '54', ''], ['Avg after-hours response', '2.1', 'hr'], ['Multi-unit property portfolios', '8', ''], ['Repeat-business rate', '92', '%']],
     'faq_h2' => 'Questions about coverage',
     'faq' => [

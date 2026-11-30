@@ -20,7 +20,7 @@ add_action('acf/init', function () {
     'fields' => [
 
       ['key' => 'field_hf_com_tab_hero', 'label' => 'Hero', 'type' => 'tab', 'placement' => 'top'],
-      ['key' => 'field_hf_com_hero_eyebrow', 'label' => 'Eyebrow', 'name' => 'hero_eyebrow', 'type' => 'text', 'placeholder' => $d['hero']['eyebrow']],
+      ['key' => 'field_hf_com_hero_eyebrow', 'label' => 'Eyebrow', 'name' => 'hero_eyebrow', 'type' => 'text', 'placeholder' => $d['hero']['eyebrow'], 'instructions' => '{rating} and {count} insert the Google rating and review count from Theme Settings.'],
       ['key' => 'field_hf_com_hero_h1', 'label' => 'H1 (use <em>)', 'name' => 'hero_h1', 'type' => 'text', 'placeholder' => $d['hero']['h1']],
       ['key' => 'field_hf_com_hero_lede', 'label' => 'Lede', 'name' => 'hero_lede', 'type' => 'textarea', 'rows' => 3],
       ['key' => 'field_hf_com_hero_issues', 'label' => 'Issue chips', 'name' => 'hero_issues', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add chip', 'sub_fields' => [
@@ -65,7 +65,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_com_trust_eyebrow', 'label' => 'Eyebrow', 'name' => 'trust_eyebrow', 'type' => 'text', 'placeholder' => $d['trust']['eyebrow']],
       ['key' => 'field_hf_com_trust_h2', 'label' => 'Heading', 'name' => 'trust_h2', 'type' => 'text', 'placeholder' => $d['trust']['h2']],
       ['key' => 'field_hf_com_trust_intro', 'label' => 'Intro', 'name' => 'trust_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_com_trust_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Pillar values (rating, $2M policy, etc.) are marketing claims — confirm before publishing.'],
+      ['key' => 'field_hf_com_trust_note', 'label' => '', 'type' => 'message', 'message' => '⚠️ Pillar values (rating, warranty, availability) are marketing claims — confirm before publishing. License and insurance details are not published on the site.'],
       ['key' => 'field_hf_com_trust_pillars', 'label' => 'Pillars', 'name' => 'trust_pillars', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add pillar', 'sub_fields' => [
         ['key' => 'field_hf_com_pil_icon', 'label' => 'Icon SVG', 'name' => 'icon', 'type' => 'textarea', 'rows' => 2],
         ['key' => 'field_hf_com_pil_val', 'label' => 'Value', 'name' => 'val', 'type' => 'text'],
@@ -114,7 +114,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_com_faq_eyebrow', 'label' => 'Eyebrow', 'name' => 'faq_eyebrow', 'type' => 'text', 'placeholder' => $d['faq']['eyebrow']],
       ['key' => 'field_hf_com_faq_h2', 'label' => 'Heading', 'name' => 'faq_h2', 'type' => 'text', 'placeholder' => $d['faq']['h2']],
       ['key' => 'field_hf_com_faq_intro', 'label' => 'Intro', 'name' => 'faq_intro', 'type' => 'textarea', 'rows' => 2],
-      ['key' => 'field_hf_com_faq', 'label' => 'Questions', 'name' => 'faq', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add question', 'sub_fields' => [
+      ['key' => 'field_hf_com_faq', 'label' => 'Questions', 'name' => 'faq', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add question', 'instructions' => '{diag_commercial} inserts the commercial diagnostic price from Theme Settings → Offers.', 'sub_fields' => [
         ['key' => 'field_hf_com_faq_q', 'label' => 'Question', 'name' => 'q', 'type' => 'text'],
         ['key' => 'field_hf_com_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
       ]],

@@ -482,7 +482,7 @@ function hf_demo_apply_seo($overwrite, &$count) {
       'Commercial refrigeration, kitchen and laundry equipment repair for restaurants, cafés and property managers across Northeast Georgia. After-hours dispatch, NSF-compliant.'],
     ['template-about.php', 'about',
       'About HamersFix — Local Appliance Repair in Northeast Georgia',
-      'Locally owned, licensed and insured appliance repair serving Northeast Georgia. Clear communication, flat-rate pricing, and a 3-month warranty on every repair.'],
+      'Locally owned appliance repair serving Northeast Georgia. Clear communication, flat-rate pricing, and a 3-month warranty on every repair.'],
     ['template-brands.php', 'brands',
       'Appliance Brands We Repair — Sub-Zero to Whirlpool | HamersFix',
       'Factory-authorized on Sub-Zero, Wolf, Viking, Thermador and Miele; OEM-certified on 25+ mainstream brands. Genuine parts and a 3-month warranty across Northeast Georgia.'],

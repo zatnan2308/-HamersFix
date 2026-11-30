@@ -27,7 +27,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_logo_mark',    'label' => 'Logo mark text', 'name' => 'logo_mark_text', 'type' => 'text', 'default_value' => $d['identity']['logo_mark_text'], 'maxlength' => 3],
       ['key' => 'field_hf_favicon',      'label' => 'Favicon', 'name' => 'favicon', 'type' => 'image', 'return_format' => 'array', 'preview_size' => 'thumbnail'],
       ['key' => 'field_hf_serving',      'label' => 'Serving area (topline)', 'name' => 'serving_area', 'type' => 'text', 'default_value' => $d['identity']['serving_area']],
-      ['key' => 'field_hf_license',      'label' => 'License line', 'name' => 'license_text', 'type' => 'text', 'default_value' => $d['identity']['license_text']],
+      ['key' => 'field_hf_license',      'label' => 'License line', 'name' => 'license_text', 'type' => 'text', 'default_value' => $d['identity']['license_text'], 'instructions' => 'Optional — for example a license number. Shown in the top bar and the footer; leave empty to show nothing.'],
 
       /* ---- Contact / NAP ---- */
       ['key' => 'field_hf_tab_contact',  'label' => 'Contact / NAP', 'type' => 'tab'],
@@ -84,11 +84,12 @@ add_action('acf/init', function () {
 
       /* ---- Offers (discount / diagnostic / warranty) ---- */
       ['key' => 'field_hf_tab_offers', 'label' => 'Offers', 'type' => 'tab'],
-      ['key' => 'field_hf_offer_note', 'label' => '', 'type' => 'message', 'message' => 'Veteran/senior discount, diagnostic pricing and the repair-warranty wording. These appear in the topline, the home hero and the service-page heroes.'],
+      ['key' => 'field_hf_offer_note', 'label' => '', 'type' => 'message', 'message' => 'Veteran/senior discount, diagnostic pricing and the repair-warranty wording. These appear in the topline, the home hero, the service-page heroes and the Commercial page. In FAQ answers {diag}, {diag_combo} and {diag_commercial} insert the three diagnostic prices, so a price is typed here only.'],
       ['key' => 'field_hf_discount_text',  'label' => 'Discount — short (topline)', 'name' => 'discount_text', 'type' => 'text', 'default_value' => $d['offers']['discount_text'], 'instructions' => 'Shown in the top bar on every page. Leave empty to hide.'],
       ['key' => 'field_hf_discount_long',  'label' => 'Discount — long (home hero)', 'name' => 'discount_text_long', 'type' => 'text', 'default_value' => $d['offers']['discount_text_long'], 'instructions' => 'Shown under the buttons in the home hero. Leave empty to hide.'],
       ['key' => 'field_hf_diag_price',     'label' => 'Diagnostic price', 'name' => 'diag_price', 'type' => 'text', 'default_value' => $d['offers']['diag_price']],
       ['key' => 'field_hf_diag_combo',     'label' => 'Combo diagnostic price', 'name' => 'diag_combo_price', 'type' => 'text', 'default_value' => $d['offers']['diag_combo_price'], 'instructions' => 'For Stackable Washer/Dryer (Washer, Dryer pages) and Microwave/Oven (Oven page).'],
+      ['key' => 'field_hf_diag_commercial', 'label' => 'Commercial diagnostic price', 'name' => 'diag_commercial_price', 'type' => 'text', 'default_value' => $d['offers']['diag_commercial_price'], 'instructions' => 'For commercial equipment. Shown on the Commercial page (first screen and request block).'],
       ['key' => 'field_hf_diag_note',      'label' => 'Diagnostic note', 'name' => 'diag_note', 'type' => 'text', 'default_value' => $d['offers']['diag_note'], 'instructions' => 'Use %s where the price goes. Shown under the buttons on each repair page.'],
       ['key' => 'field_hf_warranty_text',  'label' => 'Repair warranty wording', 'name' => 'warranty_text', 'type' => 'text', 'default_value' => $d['offers']['warranty_text'], 'instructions' => 'Our HamersFix repair warranty (e.g. “3-month parts & labor warranty”).'],
 
@@ -112,7 +113,7 @@ add_action('acf/init', function () {
 
       /* ---- Social / SEO ---- */
       ['key' => 'field_hf_tab_seo', 'label' => 'Social / SEO', 'type' => 'tab'],
-      ['key' => 'field_hf_social', 'label' => 'Social profiles', 'name' => 'social', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add profile', 'sub_fields' => [
+      ['key' => 'field_hf_social', 'label' => 'Social profiles', 'name' => 'social', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add profile', 'instructions' => 'Shown as links in the footer and on the Contact page, and passed to Google as the business profiles (schema sameAs).', 'sub_fields' => [
         ['key' => 'field_hf_social_net', 'label' => 'Network', 'name' => 'network', 'type' => 'select', 'choices' => ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'x' => 'X / Twitter', 'youtube' => 'YouTube', 'linkedin' => 'LinkedIn', 'google' => 'Google', 'yelp' => 'Yelp'], 'allow_null' => 1],
         ['key' => 'field_hf_social_url', 'label' => 'URL', 'name' => 'url', 'type' => 'url'],
       ]],

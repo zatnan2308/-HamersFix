@@ -102,7 +102,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_faq_eyebrow', 'label' => 'Eyebrow', 'name' => 'faq_eyebrow', 'type' => 'text', 'default_value' => $h['faq_eyebrow']],
       ['key' => 'field_hf_faq_h2', 'label' => 'Heading', 'name' => 'faq_h2', 'type' => 'text', 'default_value' => $h['faq_h2']],
       ['key' => 'field_hf_faq_intro', 'label' => 'Intro', 'name' => 'faq_intro', 'type' => 'textarea', 'rows' => 2, 'default_value' => $h['faq_intro']],
-      ['key' => 'field_hf_faq', 'label' => 'Questions', 'name' => 'faq', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add question', 'instructions' => 'Empty = design defaults. Also powers FAQ schema.', 'sub_fields' => [
+      ['key' => 'field_hf_faq', 'label' => 'Questions', 'name' => 'faq', 'type' => 'repeater', 'layout' => 'block', 'button_label' => 'Add question', 'instructions' => 'Empty = design defaults. Also powers FAQ schema. {diag}, {diag_combo} and {diag_commercial} insert the diagnostic prices from Theme Settings → Offers.', 'sub_fields' => [
         ['key' => 'field_hf_faq_q', 'label' => 'Question', 'name' => 'q', 'type' => 'text'],
         ['key' => 'field_hf_faq_a', 'label' => 'Answer', 'name' => 'a', 'type' => 'textarea', 'rows' => 3],
       ]],

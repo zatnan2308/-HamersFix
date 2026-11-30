@@ -92,9 +92,18 @@ foreach (hf_get_hours() as $hr) {
         echo esc_html(hf_opt('address_city_state_zip', $d['contact']['address_city_state_zip']));
         ?><br><br>
         <b><?php esc_html_e('Hours:', 'hamersfix'); ?></b> <?php echo esc_html(implode(' · ', $hf_hours_parts)); ?><br>
-        <b><?php esc_html_e('Phone:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($hf_phone_l); ?>" data-call-tracking="footer"><?php echo esc_html($hf_phone_d); ?></a><br>
-        <b><?php esc_html_e('License:', 'hamersfix'); ?></b> <?php echo esc_html(hf_license_text()); ?>
+        <b><?php esc_html_e('Phone:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($hf_phone_l); ?>" data-call-tracking="footer"><?php echo esc_html($hf_phone_d); ?></a>
+        <?php $hf_license = trim((string) hf_license_text()); if ($hf_license !== '') : /* optional — Theme Settings → License line */ ?>
+          <br><b><?php esc_html_e('License:', 'hamersfix'); ?></b> <?php echo esc_html($hf_license); ?>
+        <?php endif; ?>
       </p>
+      <?php $hf_social = hf_social_links(); if ($hf_social) : ?>
+        <div class="foot__social">
+          <?php foreach ($hf_social as $hf_s) : ?>
+            <a href="<?php echo esc_url($hf_s['url']); ?>" target="_blank" rel="noopener me" aria-label="<?php echo esc_attr(sprintf(__('%1$s on %2$s (opens in a new tab)', 'hamersfix'), hf_site_title(), $hf_s['label'])); ?>"><?php echo hf_social_icon($hf_s['network']); /* static SVG */ ?><span><?php echo esc_html($hf_s['label']); ?></span></a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
     </div>
     <div>
       <h4><?php esc_html_e('Services', 'hamersfix'); ?></h4>

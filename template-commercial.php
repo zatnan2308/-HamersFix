@@ -61,7 +61,7 @@ function hf_com_list($v) {
   <section class="c-hero" aria-labelledby="hero-h">
     <div class="c-hero__grid">
       <div>
-        <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_pg('hero_eyebrow', $d['hero']['eyebrow'])); ?></span>
+        <span class="hero__eyebrow"><span class="pulse"></span><?php echo esc_html(hf_reviews_text(hf_pg('hero_eyebrow', $d['hero']['eyebrow']), $d['hero']['eyebrow_plain'])); /* {rating} / {count} = Theme Settings → Google rating */ ?></span>
         <h1 id="hero-h"><?php echo hf_kses_inline(hf_pg('hero_h1', $d['hero']['h1'])); ?></h1>
         <p class="lede"><?php echo esc_html(hf_pg('hero_lede', $d['hero']['lede'])); ?></p>
 
@@ -73,6 +73,11 @@ function hf_com_list($v) {
           <a class="btn btn--cta btn--lg" href="<?php echo esc_url($booking); ?>"><?php echo esc_html(hf_pg('hero_cta_label', $d['hero']['cta_label'])); ?></a>
           <a class="btn btn--ghost btn--lg" href="tel:<?php echo esc_attr($phone_l); ?>"><?php echo $phone_svg; ?><?php esc_html_e('Call Now', 'hamersfix'); ?></a>
         </div>
+        <?php $hf_cdiag = hf_diag_commercial_line(); if ($hf_cdiag) : /* Theme Settings → Offers → Commercial diagnostic price */ ?>
+          <div class="diag-note">
+            <span class="diag-note__row"><span class="diag-note__ic" aria-hidden="true">🔧</span><?php echo esc_html($hf_cdiag); ?></span>
+          </div>
+        <?php endif; ?>
         <p class="note"><?php echo esc_html(hf_pg('hero_note', $d['hero']['note'])); ?></p>
 
         <div class="qpills">
@@ -249,7 +254,7 @@ function hf_com_list($v) {
         <?php foreach ($faqs as $i => $f) { $q = isset($f['q']) ? $f['q'] : ''; if (!$q) continue; ?>
           <details<?php echo $i === 0 ? ' open' : ''; ?>>
             <summary><?php echo esc_html($q); ?></summary>
-            <p><?php echo esc_html(isset($f['a']) ? $f['a'] : ''); ?></p>
+            <p><?php echo esc_html(hf_offer_text(isset($f['a']) ? $f['a'] : '')); /* {diag_commercial} … = Theme Settings → Offers */ ?></p>
           </details>
         <?php } ?>
       </div>

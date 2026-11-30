@@ -22,7 +22,7 @@ $hf_faq = hf_home_rows('faq', hf_defaults()['faq']);
         if (!$q) continue; ?>
         <details<?php echo $i === 0 ? ' open' : ''; ?>>
           <summary><?php echo esc_html($q); ?></summary>
-          <p><?php echo esc_html($a); ?></p>
+          <p><?php echo esc_html(hf_offer_text($a)); /* {diag} … = Theme Settings → Offers */ ?></p>
         </details>
       <?php endforeach; ?>
     </div>

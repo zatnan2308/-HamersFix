@@ -38,7 +38,9 @@ function hf_defaults() {
       'site_title'     => 'HamersFix',
       'site_tagline'   => 'Appliance Repair',
       'logo_mark_text' => 'HF',
-      'license_text'   => 'License pending · Bonded · Insured',
+      // Empty on purpose: the client does not publish license / insurance details
+      // (2026-11-30). The top bar and the footer print this line only when it is filled.
+      'license_text'   => '',
       'serving_area'   => 'Serving Northeast Georgia',
     ],
     'contact' => [
@@ -50,6 +52,11 @@ function hf_defaults() {
       'booking_url'            => '#',
       'google_reviews_url'     => '',
     ],
+    // The client's profiles (2026-11-30) — Theme Settings → Social / SEO. Footer, Contact page, schema sameAs.
+    'social' => [
+      ['network' => 'facebook',  'url' => 'https://www.facebook.com/people/HamersFix-appliance-repair/61592009750628/'],
+      ['network' => 'instagram', 'url' => 'https://www.instagram.com/hamersfix.appliance.repair/'],
+    ],
     'hours_short' => 'Open today · 7 AM – 9 PM',
     // Offers / pricing — editable in Theme Settings → Offers.
     'offers' => [
@@ -57,6 +64,7 @@ function hf_defaults() {
       'discount_text_long' => 'Veterans & seniors get 10% off the repair total — just ask when you book.',
       'diag_price'         => '$89',
       'diag_combo_price'   => '$139',
+      'diag_commercial_price' => '$150',
       'diag_note'          => 'Diagnostic %s — waived when you repair.',
       'warranty_text'      => '3-month parts & labor warranty',
     ],
@@ -120,7 +128,6 @@ function hf_defaults() {
       ['icon_text' => 'A+',  'icon_style' => 'green',   'label' => 'BBB Accredited'],
       ['icon_text' => '✓',   'icon_style' => 'green',   'label' => 'Google Guaranteed'],
       ['icon_text' => '608', 'icon_style' => 'orange',  'label' => 'EPA Section 608'],
-      ['icon_text' => 'L&I', 'icon_style' => 'default', 'label' => 'Licensed & Insured'],
       ['icon_text' => '15',  'icon_style' => 'default', 'label' => 'Years in business'],
     ],
     'icons' => $icons,
@@ -135,7 +142,7 @@ function hf_defaults() {
     'home' => [
       'hero_eyebrow'       => 'Same-day service available today',
       'hero_h1'            => 'Appliance repair, <em>done right</em> — same day.',
-      'hero_lede'          => 'EPA-certified technicians. Licensed & insured. Flat-rate pricing — no surprises. Every repair is backed by a 3-month parts & labor warranty.',
+      'hero_lede'          => 'EPA-certified technicians. Flat-rate pricing — no surprises. Every repair is backed by a 3-month parts & labor warranty.',
       'hero_book_label'    => 'Book online →',
       'hero_image'         => 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1100&auto=format&fit=crop&q=80',
       'hero_image_alt'     => 'Bright modern kitchen with refrigerator, range, and dishwasher',
@@ -197,10 +204,10 @@ function hf_defaults() {
     ],
     'faq' => [
       ['q' => 'Do you offer same-day service?',                       'a' => 'Yes — we offer same-day service across most of our coverage area when you call before 12 PM. After 12 PM we typically book the next morning. Emergency commercial service is available after hours.'],
-      ['q' => 'How much does a service call cost?',                   'a' => 'We provide a flat-rate quote in writing before any work begins, so you approve the price before we start — no surprises.'],
+      // {diag} / {diag_combo} / {diag_commercial} = Theme Settings → Offers (hf_offer_text) — never typed here.
+      ['q' => 'How much does a service call cost?',                   'a' => 'The diagnostic visit is {diag} for a standard appliance, {diag_combo} for stackable and combo units, and {diag_commercial} for commercial equipment. You get a flat-rate quote in writing before any work begins, so you approve the price before we start — no surprises.'],
       ['q' => 'What warranty do you provide?',                        'a' => 'All repairs are backed by a 3-month parts & labor warranty. If the same issue returns within 3 months, we return at no charge.'],
       ['q' => 'Which brands are you factory-authorized for?',         'a' => 'We are factory-authorized for Sub-Zero, Wolf, Viking, Thermador, and Dacor. We service all other major brands with manufacturer-spec parts and procedures.'],
-      ['q' => 'Are your technicians background-checked and insured?', 'a' => 'Yes — every technician is W-2 employed (not subcontracted), background-checked, drug-tested, and covered under our $2M general liability + workers\' comp policies.'],
       ['q' => 'Do you offer financing?',                             'a' => 'Yes — we offer financing through Synchrony and Wisetack with same-as-cash terms on qualifying repairs over $400.'],
     ],
     'footer' => [

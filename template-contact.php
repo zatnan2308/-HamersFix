@@ -148,6 +148,11 @@ function hf_ch_href($kind, $phone_l, $booking) {
             <b><?php esc_html_e('Residential:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($phone_l); ?>"><?php echo esc_html($phone_d); ?></a><br>
             <b><?php esc_html_e('Commercial:', 'hamersfix'); ?></b> <a href="tel:<?php echo esc_attr($phone_l); ?>"><?php echo esc_html($phone_d); ?></a><br><br>
             <b><?php esc_html_e('Email:', 'hamersfix'); ?></b> <a href="mailto:<?php echo esc_attr($email); ?>"><?php echo esc_html($email); ?></a>
+            <?php $hf_social = hf_social_links(); if ($hf_social) : /* Theme Settings → Social / SEO */
+              $hf_soc_links = [];
+              foreach ($hf_social as $hf_s) $hf_soc_links[] = '<a href="' . esc_url($hf_s['url']) . '" target="_blank" rel="noopener me">' . esc_html($hf_s['label']) . '</a>'; ?>
+              <br><b><?php esc_html_e('Follow us:', 'hamersfix'); ?></b> <?php echo implode(' · ', $hf_soc_links); /* escaped above */ ?>
+            <?php endif; ?>
           </p>
         </div>
       </aside>
