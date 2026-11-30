@@ -672,7 +672,7 @@ function hf_la_leads_filter_sql(array $state, array &$w, array &$p) {
       $p[]  = (int) $m[1];
     }
     $digits = preg_replace('/\D+/', '', $state['s']);
-    if (strlen($digits) >= 3) { // "7706014241" should find "(770) 601-4241"
+    if (strlen($digits) >= 3) { // "6789799707" should find "(678) 979-9707"
       $or[] = 'REPLACE(REPLACE(REPLACE(REPLACE(phone, %s, %s), %s, %s), %s, %s), %s, %s) LIKE %s';
       array_push($p, '(', '', ')', '', '-', '', ' ', '', '%' . $wpdb->esc_like($digits) . '%');
     }

@@ -44,8 +44,8 @@ function hf_defaults() {
       'serving_area'   => 'Serving Northeast Georgia',
     ],
     'contact' => [
-      'phone_display'          => '(770) 601-4241',
-      'phone_link'             => '+17706014241',
+      'phone_display'          => '(678) 979-9707',
+      'phone_link'             => '+16789799707',
       'email'                  => 'service@hamersfix.com',
       'address_street'         => '',
       'address_city_state_zip' => 'Bethlehem, GA 30620',

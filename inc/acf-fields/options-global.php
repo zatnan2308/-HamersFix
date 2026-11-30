@@ -32,7 +32,7 @@ add_action('acf/init', function () {
       /* ---- Contact / NAP ---- */
       ['key' => 'field_hf_tab_contact',  'label' => 'Contact / NAP', 'type' => 'tab'],
       ['key' => 'field_hf_phone_display','label' => 'Phone (display)', 'name' => 'phone_display', 'type' => 'text', 'default_value' => $d['contact']['phone_display']],
-      ['key' => 'field_hf_phone_link',   'label' => 'Phone (tel:)', 'name' => 'phone_link', 'type' => 'text', 'default_value' => $d['contact']['phone_link'], 'instructions' => 'E.g. +17706014241. If empty, derived from the display number.'],
+      ['key' => 'field_hf_phone_link',   'label' => 'Phone (tel:)', 'name' => 'phone_link', 'type' => 'text', 'default_value' => $d['contact']['phone_link'], 'instructions' => 'E.g. +16789799707. If empty, derived from the display number.'],
       ['key' => 'field_hf_email',        'label' => 'Email', 'name' => 'email', 'type' => 'email', 'default_value' => $d['contact']['email']],
       ['key' => 'field_hf_addr_street',  'label' => 'Street address', 'name' => 'address_street', 'type' => 'text', 'instructions' => 'Leave empty if not public.'],
       ['key' => 'field_hf_addr_csz',     'label' => 'City, State ZIP', 'name' => 'address_city_state_zip', 'type' => 'text', 'default_value' => $d['contact']['address_city_state_zip']],

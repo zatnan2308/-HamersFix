@@ -421,7 +421,7 @@ function hf_leads_anon_ip() {
   return $ip;
 }
 
-/** Digits-only US phone → "(770) 601-4241"; anything else returned trimmed. */
+/** Digits-only US phone → "(678) 979-9707"; anything else returned trimmed. */
 function hf_leads_format_phone($raw) {
   $d = preg_replace('/\D+/', '', (string) $raw);
   if (strlen($d) === 11 && $d[0] === '1') $d = substr($d, 1);
