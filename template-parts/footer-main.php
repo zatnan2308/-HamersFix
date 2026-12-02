@@ -145,8 +145,15 @@ foreach (hf_get_hours() as $hr) {
       $hf_credit_text = hf_opt('footer_credit_text', $d['footer']['credit_text']);
       $hf_credit_url  = hf_opt('footer_credit_url', $d['footer']['credit_url']);
       if ($hf_credit_text) {
-        echo ' · ' . esc_html__('Website by', 'hamersfix') . ' ';
-        echo '<a href="' . esc_url($hf_credit_url) . '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px">' . esc_html($hf_credit_text) . '</a>';
+        // The whole phrase is the link. Theme Settings → Footer → Credit text holds the name only.
+        /* translators: %s: name of the agency that built the site */
+        $hf_credit_line = sprintf(__('Designed and developed by %s', 'hamersfix'), $hf_credit_text);
+        echo ' · ';
+        if ($hf_credit_url) {
+          echo '<a href="' . esc_url($hf_credit_url) . '" target="_blank" rel="noopener" style="color:inherit;font-size:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px">' . esc_html($hf_credit_line) . '</a>';
+        } else {
+          echo esc_html($hf_credit_line);
+        }
       }
       ?>
     </div>

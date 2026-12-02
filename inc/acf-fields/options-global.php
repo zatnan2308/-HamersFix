@@ -107,7 +107,7 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_fl_label', 'label' => 'Label', 'name' => 'label', 'type' => 'text'],
         ['key' => 'field_hf_fl_url',   'label' => 'URL', 'name' => 'url', 'type' => 'text'],
       ]],
-      ['key' => 'field_hf_credit_text', 'label' => 'Credit text', 'name' => 'footer_credit_text', 'type' => 'text', 'default_value' => $d['footer']['credit_text']],
+      ['key' => 'field_hf_credit_text', 'label' => 'Credit text', 'name' => 'footer_credit_text', 'type' => 'text', 'default_value' => $d['footer']['credit_text'], 'instructions' => 'Name only — the footer prints “Designed and developed by …” as one link. Empty = no credit line.'],
       ['key' => 'field_hf_credit_url',  'label' => 'Credit URL', 'name' => 'footer_credit_url', 'type' => 'url', 'default_value' => $d['footer']['credit_url']],
       ['key' => 'field_hf_copyright',   'label' => 'Copyright', 'name' => 'copyright', 'type' => 'text', 'default_value' => $d['footer']['copyright'], 'instructions' => 'Use {year} for the current year.'],
 
