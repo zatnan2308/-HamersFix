@@ -164,7 +164,7 @@
     }
     e.preventDefault();
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    var first = target.querySelector('input[name="name"]');
+    var first = target.querySelector('input[name="first_name"]');
     // offsetParent is null once the form has been sent and its fields are hidden.
     if (first && first.offsetParent !== null) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }, 450);
   });
@@ -197,6 +197,15 @@
     return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
   }
 
+  // Today's date (YYYY-MM-DD) in the business time zone — the page itself may be days old in the cache.
+  function todayISO(plusDays) {
+    var d = new Date(Date.now() + (plusDays || 0) * 864e5);
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: C.tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+    catch (e) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  }
+
+  var FIELDS = ['first_name', 'last_name', 'phone', 'zip', 'address', 'service', 'pref_date', 'message'];
+
   function setError(form, name, msg) {
     var input = form.querySelector('[name="' + name + '"]');
     if (!input) return;
@@ -215,12 +224,17 @@
   function validate(form) {
     var v = function (n) { var el = form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
     var errors = {};
-    if (v('name').length < 2) errors.name = S.errName || 'Please enter your name.';
+    if (v('first_name').length < 2) errors.first_name = S.errFirst || 'Please enter your first name.';
+    if (v('last_name').length < 2) errors.last_name = S.errLast || 'Please enter your last name.';
     var ph = digits(v('phone'));
     if (ph.length === 11 && ph.charAt(0) === '1') ph = ph.slice(1);
     if (ph.length !== 10) errors.phone = S.errPhone || 'Please enter a valid 10-digit phone number.';
-    if (v('address').length < 3) errors.address = S.errAddress || 'Please enter your address or ZIP code.';
+    if (!/^\d{5}(-?\d{4})?$/.test(v('zip'))) errors.zip = S.errZip || 'Please enter your 5-digit ZIP code.';
+    if (v('address').length < 5) errors.address = S.errAddress || 'Please enter your street address.';
     if (!v('service')) errors.service = S.errService || 'Please choose an appliance.';
+    // Preferred day is optional; a typed date before today is a slip of the finger.
+    var day = v('pref_date');
+    if (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < todayISO())) errors.pref_date = S.errDate || 'Please pick a day from today onwards.';
     if (v('message').length < 3) errors.message = S.errMessage || 'Please describe the issue.';
     return errors;
   }
@@ -231,8 +245,10 @@
     var fields = form.querySelector('.lf__fields');
     var done = form.querySelector('.lf__done');
     var zipNote = form.querySelector('.lf__zip');
-    var addr = form.querySelector('[name="address"]');
+    var addr = form.querySelector('[name="zip"]');
     var phone = form.querySelector('[name="phone"]');
+    var day = form.querySelector('[name="pref_date"]');
+    if (day) { day.min = todayISO(); day.max = todayISO(90); }
     var busy = false;
     var lastZip = '';
     var loc = form.getAttribute('data-location') || 'footer';
@@ -250,7 +266,7 @@
 
     if (addr && zipNote) {
       var showZip = function () {
-        var z = zipFrom(addr.value);
+        var z = (String(addr.value || '').match(/^\s*(\d{5})/) || [])[1] || '';
         zipNote.className = 'lf__zip';
         if (!z) { zipNote.hidden = true; zipNote.textContent = ''; return; }
         zipNote.hidden = false;
@@ -266,6 +282,7 @@
       };
       addr.addEventListener('input', showZip);
       addr.addEventListener('blur', showZip);
+      addr.addEventListener('change', showZip); // browser autofill
     }
 
     // Clear a field's error as soon as it's edited.
@@ -283,8 +300,8 @@
       status.className = 'lf__status';
 
       var errors = validate(form);
-      ['name', 'phone', 'address', 'service', 'message'].forEach(function (n) { setError(form, n, errors[n] || ''); });
-      var firstBad = Object.keys(errors)[0];
+      FIELDS.forEach(function (n) { setError(form, n, errors[n] || ''); });
+      var firstBad = FIELDS.filter(function (n) { return errors[n]; })[0];
       if (firstBad) {
         T.push('form_error', loc, Object.keys(errors).join(','));
         var el = form.querySelector('[name="' + firstBad + '"]');

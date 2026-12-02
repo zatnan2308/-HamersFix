@@ -88,6 +88,8 @@ function hf_la_csv_columns() {
     'created_at'    => 'Date (UTC)',
     'status'        => 'Status',
     'name'          => 'Name',
+    'first_name'    => 'First name',
+    'last_name'     => 'Last name',
     'phone'         => 'Phone',
     'email'         => 'Email',
     'address'       => 'Address',
@@ -95,6 +97,9 @@ function hf_la_csv_columns() {
     'city'          => 'City',
     'in_area'       => 'In service area',
     'service'       => 'Appliance',
+    'appliance_info' => 'Brand and type',
+    'pref_date'     => 'Preferred day',
+    'pref_time'     => 'Preferred time',
     'message'       => 'Issue',
     'form_location' => 'Form',
     'page_title'    => 'Page title',
@@ -116,6 +121,8 @@ function hf_la_csv_columns() {
     'ip'            => 'IP (anonymised)',
     'notes'         => 'Internal notes',
     'updated_at'    => 'Updated (UTC)',
+    'hcp_status'    => 'Housecall Pro',
+    'hcp_lead_id'   => 'Housecall Pro lead ID',
   ];
 }
 

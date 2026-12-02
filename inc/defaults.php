@@ -72,9 +72,9 @@ function hf_defaults() {
     'request' => [
       'eyebrow'    => 'Get in touch · Request service today',
       'h2'         => 'Tell us what’s going on',
-      'intro'      => 'Describe the problem and we’ll call you back to schedule your visit. Same-day appointments may be available.',
+      'intro'      => 'Tell us about the appliance and pick the day and time that suit you — we’ll confirm your visit by text message. Same-day appointments may be available.',
       'form_title' => 'Request service today',
-      'form_sub'   => 'Takes 30 seconds — our dispatcher calls you back to confirm a time.',
+      'form_sub'   => 'Takes about a minute — we confirm the day and time by text message.',
       'band_title' => 'Same-day service available now',
       'band_text'  => 'Don’t wait days for a repair — our technicians can often fix your appliance today.',
     ],

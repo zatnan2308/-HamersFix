@@ -114,21 +114,52 @@ function hf_ajax_submit_lead() {
   }
 
   // --- fields -----------------------------------------------------------
-  $name     = hf_leads_post('name', 120);
+  // A page opened before the form changed still posts the old fields (one "name", one
+  // "address or ZIP" box). Those requests are accepted as they are — never lose a lead.
+  $legacy   = !isset($_POST['first_name']) && isset($_POST['name']);
+  $first    = hf_leads_post('first_name', 60);
+  $last     = hf_leads_post('last_name', 60);
   $phone    = hf_leads_post('phone', 40);
   $address  = hf_leads_post('address', 255);
+  $zip_in   = hf_leads_post('zip', 10);
   $service  = sanitize_key(hf_leads_post('service', 40));
+  $info     = hf_leads_post('appliance_info', 160);
+  $pref_d   = hf_leads_post('pref_date', 10);
+  $pref_t   = sanitize_key(hf_leads_post('pref_time', 20));
   $message  = hf_leads_post('message', 2000, true);
   $location = sanitize_key(hf_leads_post('form_location', 40));
 
   $errors = [];
-  if (strlen($name) < 2) $errors['name'] = __('Please enter your name.', 'hamersfix');
+  if ($legacy) {
+    $name = hf_leads_post('name', 120);
+    if (strlen($name) < 2) $errors['name'] = __('Please enter your name.', 'hamersfix');
+    $parts = preg_split('/\s+/', $name, 2);
+    $first = hf_leads_clip($parts[0], 60);
+    $last  = isset($parts[1]) ? hf_leads_clip($parts[1], 60) : '';
+    if (strlen($address) < 3) $errors['address'] = __('Please enter your address or ZIP code.', 'hamersfix');
+  } else {
+    if (strlen($first) < 2) $errors['first_name'] = __('Please enter your first name.', 'hamersfix');
+    if (strlen($last) < 2)  $errors['last_name']  = __('Please enter your last name.', 'hamersfix');
+    $name = hf_leads_clip(trim($first . ' ' . $last), 120);
+    if (!preg_match('/^\d{5}(-?\d{4})?$/', $zip_in)) $errors['zip'] = __('Please enter your 5-digit ZIP code.', 'hamersfix');
+    $zip_in = substr($zip_in, 0, 5);
+    if (strlen($address) < 5) $errors['address'] = __('Please enter your street address.', 'hamersfix');
+  }
   $digits = preg_replace('/\D+/', '', $phone);
   if (strlen($digits) === 11 && $digits[0] === '1') $digits = substr($digits, 1);
   if (strlen($digits) !== 10) $errors['phone'] = __('Please enter a valid 10-digit phone number.', 'hamersfix');
-  if (strlen($address) < 3) $errors['address'] = __('Please enter your address or ZIP code.', 'hamersfix');
   if (!isset(hf_lead_services()[$service])) $errors['service'] = __('Please choose an appliance.', 'hamersfix');
   if (strlen($message) < 3) $errors['message'] = __('Please describe the issue.', 'hamersfix');
+
+  // Preferred visit — a wish, both parts optional. A day in the past or far ahead is a typo.
+  if (!isset(hf_lead_time_windows()[$pref_t])) $pref_t = '';
+  if ($pref_d !== '') {
+    $day   = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $pref_d, $dm) && checkdate((int) $dm[2], (int) $dm[3], (int) $dm[1]);
+    $today = wp_date('Y-m-d');
+    if (!$day || $pref_d < $today || $pref_d > wp_date('Y-m-d', time() + 120 * DAY_IN_SECONDS)) {
+      $errors['pref_date'] = __('Please pick a day from today onwards.', 'hamersfix');
+    }
+  }
   if ($errors) {
     wp_send_json_error(['message' => __('Please check the highlighted fields.', 'hamersfix'), 'fields' => $errors], 422);
   }
@@ -143,19 +174,25 @@ function hf_ajax_submit_lead() {
 
   // --- context ----------------------------------------------------------
   $attr = hf_leads_post_attr();
-  list($zip, $city, $in_area) = hf_leads_resolve_location($address);
+  // The ZIP box decides the area; the old single box is parsed as before.
+  list($zip, $city, $in_area) = hf_leads_resolve_location($legacy ? $address : $zip_in);
   $ua   = isset($_SERVER['HTTP_USER_AGENT']) ? (string) wp_unslash($_SERVER['HTTP_USER_AGENT']) : '';
   list($device, $os, $browser) = hf_leads_parse_ua($ua, sanitize_key(hf_leads_post('device_hint', 10)));
 
   $row = [
     'status'        => $too_fast ? 'spam' : 'new',
     'name'          => $name,
+    'first_name'    => $first,
+    'last_name'     => $last,
     'phone'         => $phone_fmt,
     'address'       => $address,
     'zip'           => $zip,
     'city'          => $city,
     'in_area'       => $in_area,
     'service'       => $service,
+    'appliance_info' => $info,
+    'pref_date'     => $pref_d,
+    'pref_time'     => $pref_t,
     'message'       => $message,
     'form_location' => $location,
     'page_url'      => hf_leads_clip(esc_url_raw(hf_leads_post('page_url', 255)), 255),
@@ -180,6 +217,7 @@ function hf_ajax_submit_lead() {
     'session_id'    => hf_events_clean_id(hf_leads_post('sid', 40)),
   ];
   if ($in_area === null) unset($row['in_area']); // keep NULL = unknown
+  if ($pref_d === '') unset($row['pref_date']);  // keep NULL = no day picked
 
   $id = hf_lead_insert($row);
   if (!$id) {
@@ -211,9 +249,10 @@ function hf_leads_notify($id, array $row) {
     '',
     'Name:      ' . $row['name'],
     'Phone:     ' . $row['phone'],
-    'Address:   ' . $row['address'],
+    'Address:   ' . hf_lead_address_line($row),
     'Area:      ' . $where,
-    'Appliance: ' . $service,
+    'Appliance: ' . $service . (!empty($row['appliance_info']) ? ' — ' . $row['appliance_info'] : ''),
+    'Preferred: ' . hf_lead_pref_label($row),
     '',
     'Issue:',
     $row['message'],

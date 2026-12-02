@@ -39,6 +39,10 @@ function hf_la_setting_labels() {
     'track_enabled'         => __('Record site activity', 'hamersfix'),
     'events_retention_days' => __('Keep events for (days)', 'hamersfix'),
     'clarity_id'            => __('Microsoft Clarity project ID', 'hamersfix'),
+    'hcp_enabled'           => __('Housecall Pro — send leads', 'hamersfix'),
+    'hcp_lead_source'       => __('Housecall Pro — lead source', 'hamersfix'),
+    'hcp_tags'              => __('Housecall Pro — tags', 'hamersfix'),
+    'hcp_key'               => __('Housecall Pro — API key', 'hamersfix'),
   ];
 }
 
@@ -121,6 +125,9 @@ function hf_la_sanitize_settings(array $in, array $old) {
   if ($clarity === '' || preg_match('/^[a-z0-9]{6,20}$/i', $clarity)) $out['clarity_id'] = $clarity;
   else { $out['clarity_id'] = $keep('clarity_id'); $bad[] = 'clarity_id'; }
 
+  // Housecall Pro (the API key is handled apart — hf_la_hcp_save_key())
+  hf_la_hcp_sanitize($in, $out);
+
   // Only known keys, in default order.
   $clean = [];
   foreach (array_keys($d) as $k) $clean[$k] = isset($out[$k]) ? $out[$k] : $keep($k);
@@ -138,6 +145,7 @@ function hf_la_handle_save_settings() {
   $in = (isset($_POST['hf_leads']) && is_array($_POST['hf_leads'])) ? wp_unslash($_POST['hf_leads']) : [];
   list($clean, $bad) = hf_la_sanitize_settings($in, hf_leads_settings());
   update_option('hf_leads_settings', $clean);
+  if (hf_la_hcp_save_key() === 'bad') $bad[] = 'hcp_key'; // does not look like an API key: the saved one stays
 
   $notice = ['hf_notice' => 'settings'];
   if ($bad) $notice['hf_invalid'] = implode(',', $bad);
@@ -287,6 +295,8 @@ function hf_la_tab_settings() {
     </tbody></table>
     <?php hf_la_card_close(); ?>
 
+    <?php hf_la_hcp_settings_card($s); ?>
+
     <?php hf_la_card_open(__('Tracking', 'hamersfix'), __('IDs used by the site’s analytics and conversion tags. Leave a field empty to disable that tag.', 'hamersfix')); ?>
     <?php if (defined('GOOGLESITEKIT_VERSION')) : ?>
       <p class="hf-note"><?php esc_html_e('Site Kit is active and already loads the Google tag, so the theme reuses it and never loads an ID twice. GA4 can stay empty here. The Google Ads conversion ID and the two labels are still needed: they tell the theme where to send the form and phone-click conversions.', 'hamersfix'); ?></p>
@@ -408,6 +418,8 @@ function hf_la_tab_settings() {
       <p class="description"><?php esc_html_e('Sends a test message to the saved recipients. Save your changes first.', 'hamersfix'); ?></p>
       <?php submit_button(__('Send test email', 'hamersfix'), 'secondary', 'submit', false, $recips ? [] : ['disabled' => 'disabled']); ?>
     </form>
+
+    <?php hf_la_hcp_tools(); ?>
 
     <?php $confirm = 'return confirm(' . wp_json_encode(sprintf(_n('Permanently delete %s spam lead? This cannot be undone.', 'Permanently delete %s spam leads? This cannot be undone.', $spam, 'hamersfix'), number_format_i18n($spam))) . ');'; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-tool" onsubmit="<?php echo esc_attr($confirm); ?>">

@@ -94,6 +94,19 @@ a.gbadge:hover { border-color: var(--line-300); box-shadow: var(--sh-2); }
 .lf__fields { display: grid; gap: 14px; }
 .lf__row--2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 520px) { .lf__row--2 { grid-template-columns: 1fr; } }
+/* Short pairs (first / last name, phone / ZIP, day / time) stay side by side on phones: the form asks for more now. */
+@media (max-width: 520px) { .lf__row--2.lf__row--keep { grid-template-columns: 1fr 1fr; gap: 10px; } }
+/* …the phone number needs the room, a ZIP is five digits; "optional" would wrap the short labels */
+@media (max-width: 520px) {
+  .lf__row--2.lf__row--phone { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .lf__row--keep .lf__opt { display: none; }
+}
+@media (max-width: 340px) { .lf__row--2.lf__row--keep { grid-template-columns: 1fr; } }
+.lf__row--2 > .lf__field { min-width: 0; }
+.lf .input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; width: 100%; }
+.lf__field .lf__opt { font-weight: 500; color: var(--ink-500); font-size: .86em; }
+.lf__fields > .lf__zip { margin-top: -8px; }
+.lf__hint { margin: -6px 0 0; font: 500 12.5px/1.4 var(--ff-sans); color: var(--ink-500); }
 .lf__field label {
   display: block; margin: 0 0 6px;
   font: 700 13.5px/1.2 var(--ff-sans); color: var(--ink-900);

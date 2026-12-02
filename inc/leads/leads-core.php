@@ -17,7 +17,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HF_LEADS_DB_VERSION', '3'); // v3: site-behaviour events + visitor/session ids
+define('HF_LEADS_DB_VERSION', '4'); // v4: first / last name, appliance details, preferred visit, Housecall Pro sync
 
 /* ----------------------------------------------------------------
  * Tables
@@ -43,6 +43,8 @@ function hf_leads_maybe_install() {
   updated_at datetime NULL,
   status varchar(20) NOT NULL DEFAULT 'new',
   name varchar(120) NOT NULL DEFAULT '',
+  first_name varchar(60) NOT NULL DEFAULT '',
+  last_name varchar(60) NOT NULL DEFAULT '',
   phone varchar(40) NOT NULL DEFAULT '',
   email varchar(160) NOT NULL DEFAULT '',
   address varchar(255) NOT NULL DEFAULT '',
@@ -50,6 +52,9 @@ function hf_leads_maybe_install() {
   city varchar(80) NOT NULL DEFAULT '',
   in_area tinyint(1) NULL,
   service varchar(40) NOT NULL DEFAULT '',
+  appliance_info varchar(160) NOT NULL DEFAULT '',
+  pref_date date NULL,
+  pref_time varchar(20) NOT NULL DEFAULT '',
   message text NULL,
   form_location varchar(40) NOT NULL DEFAULT '',
   page_url varchar(255) NOT NULL DEFAULT '',
@@ -72,6 +77,12 @@ function hf_leads_maybe_install() {
   notes text NULL,
   visitor_id varchar(40) NOT NULL DEFAULT '',
   session_id varchar(40) NOT NULL DEFAULT '',
+  hcp_status varchar(12) NOT NULL DEFAULT '',
+  hcp_lead_id varchar(64) NOT NULL DEFAULT '',
+  hcp_customer_id varchar(64) NOT NULL DEFAULT '',
+  hcp_error varchar(255) NOT NULL DEFAULT '',
+  hcp_attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
+  hcp_synced_at datetime NULL,
   PRIMARY KEY  (id),
   KEY created_at (created_at),
   KEY visitor_id (visitor_id),
@@ -133,6 +144,44 @@ function hf_lead_services() {
     'commercial'    => 'Commercial equipment',
     'other'         => 'Other / not sure',
   ];
+}
+
+/**
+ * Arrival windows the visitor can ask for ("Preferred time" in the form). A wish, not a
+ * booking: the office confirms the real time afterwards. '' = any time.
+ * @return array slug => label
+ */
+function hf_lead_time_windows() {
+  return [
+    ''          => 'Any time',
+    'morning'   => 'Morning (8 AM – 12 PM)',
+    'afternoon' => 'Afternoon (12 – 4 PM)',
+    'evening'   => 'Evening (4 – 8 PM)',
+  ];
+}
+
+/** "Thu, Dec 3, 2026 · Morning (8 AM – 12 PM)" for a lead row; "As soon as possible" when nothing was picked. */
+function hf_lead_pref_label(array $lead) {
+  $date = isset($lead['pref_date']) ? (string) $lead['pref_date'] : '';
+  $time = isset($lead['pref_time']) ? (string) $lead['pref_time'] : '';
+  $win  = hf_lead_time_windows();
+  $out  = [];
+  if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+    $out[] = gmdate('D, M j, Y', gmmktime(12, 0, 0, (int) $m[2], (int) $m[3], (int) $m[1]));
+  }
+  if ($time !== '' && isset($win[$time])) $out[] = $win[$time];
+  return $out ? implode(' · ', $out) : 'As soon as possible';
+}
+
+/** Street, city, state and ZIP of a lead on one line ("120 Main St, Winder, GA 30680"). */
+function hf_lead_address_line(array $lead) {
+  $street = trim(isset($lead['address']) ? (string) $lead['address'] : '');
+  $city   = trim(isset($lead['city']) ? (string) $lead['city'] : '');
+  $zip    = trim(isset($lead['zip']) ? (string) $lead['zip'] : '');
+  // older leads typed everything into one field — do not repeat what is already there
+  if ($zip !== '' && strpos($street, $zip) !== false) return $street;
+  $tail = trim(($city !== '' ? $city . ', GA' : '') . ' ' . $zip);
+  return trim($street . ($street !== '' && $tail !== '' ? ', ' : '') . $tail);
 }
 
 /** @return array slug => label. */
@@ -243,11 +292,15 @@ function hf_leads_settings_defaults() {
     'ads_label_call' => '', // conversion label for phone clicks
     'consent_text'   => 'By submitting this form, you agree to receive service-related calls and text messages from HamersFix about your request (appointment updates, technician ETA, and service follow-ups). Message frequency may vary. Message and data rates may apply. Reply STOP to opt out, HELP for help.',
     'terms_url'      => '',
-    'success_text'   => 'Thanks! Your request is in. Our dispatcher will call you shortly to confirm your visit.',
+    'success_text'   => 'Thanks — we received your request. We’ll confirm the day and time in a follow-up text message.',
     'thanks_redirect'       => 1,   // after a successful request, open the "Thank you" page (conversion = reaching it)
     'track_enabled'         => 1,   // record site-behaviour events (page views, clicks, scroll, forms…)
     'events_retention_days' => 365, // delete behaviour events older than this (0 = keep forever)
     'clarity_id'            => '',  // Microsoft Clarity project ID — session recordings & heatmaps
+    // Housecall Pro (inc/leads/leads-hcp.php). The API key is NOT here: it lives in its own option, never printed.
+    'hcp_enabled'           => 0,   // send every new request to Housecall Pro as a lead
+    'hcp_lead_source'       => 'Website', // lead source shown in Housecall Pro ('' = send none)
+    'hcp_tags'              => 'website', // comma-separated tags put on the lead ('' = none)
   ];
 }
 

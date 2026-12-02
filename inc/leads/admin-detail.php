@@ -60,7 +60,8 @@ function hf_la_render_detail($id) {
   $status = (string) $lead['status'];
   $phone  = (string) $lead['phone'];
   $in     = ($lead['in_area'] === null || $lead['in_area'] === '') ? null : (int) $lead['in_area'];
-  $maps   = (string) $lead['address'] !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string) $lead['address']) : '';
+  $where  = hf_lead_address_line($lead); // street + city + ZIP (older leads: whatever was typed)
+  $maps   = (string) $lead['address'] !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($where) : '';
 
   /* ---- Header: who, what, when + one-tap actions ---- */
   $meta   = [];
@@ -146,6 +147,8 @@ function hf_la_render_detail($id) {
   if ($message !== '') echo '<blockquote class="hf-message">' . nl2br(esc_html($message)) . '</blockquote>';
   hf_la_dl([
     __('Appliance', 'hamersfix')    => esc_html(hf_lead_label('services', (string) $lead['service'])),
+    __('Brand and type', 'hamersfix')  => hf_la_txt($lead['appliance_info']),
+    __('Preferred visit', 'hamersfix') => esc_html(hf_lead_pref_label($lead)),
     __('Submitted', 'hamersfix')    => esc_html(hf_leads_local_time($lead['created_at'], 'l, M j, Y g:i A')),
     __('Last updated', 'hamersfix') => $lead['updated_at'] ? esc_html(hf_leads_local_time($lead['updated_at'], 'M j, Y g:i A')) : '',
   ]);
@@ -233,6 +236,9 @@ function hf_la_render_detail($id) {
   </form>
   <?php
   hf_la_card_close();
+
+  /* ---- Housecall Pro ---- */
+  hf_la_hcp_detail_card($lead);
 
   /* ---- Device ---- */
   hf_la_card_open(__('Device', 'hamersfix'));

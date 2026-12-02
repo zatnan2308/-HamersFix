@@ -49,6 +49,7 @@ require_once __DIR__ . '/admin-detail.php';
 require_once __DIR__ . '/admin-reports.php';
 require_once __DIR__ . '/admin-behavior.php';
 require_once __DIR__ . '/admin-settings.php';
+require_once __DIR__ . '/admin-hcp.php';
 require_once __DIR__ . '/admin-dashboard.php';
 // admin-list.php needs WP_List_Table — loaded on demand by hf_la_list_table().
 
@@ -229,6 +230,12 @@ function hf_la_render_notices() {
       break;
     case 'events_deleted':
       $msg = sprintf(_n('%s site-activity event deleted. Leads were not touched.', '%s site-activity events deleted. Leads were not touched.', $n, 'hamersfix'), number_format_i18n($n));
+      break;
+    case 'hcp_ok':
+    case 'hcp_fail': // Housecall Pro: the answer of the last check / send (admin-hcp.php)
+      $type = $key === 'hcp_ok' ? 'success' : 'error';
+      $flash = hf_la_hcp_flash();
+      $msg  = ($key === 'hcp_ok' ? __('Housecall Pro:', 'hamersfix') : __('Housecall Pro — not done:', 'hamersfix')) . ' ' . ($flash !== '' ? $flash : __('see the lead for details.', 'hamersfix'));
       break;
     case 'error':
       $type = 'error';

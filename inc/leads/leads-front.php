@@ -50,9 +50,12 @@ add_action('wp_enqueue_scripts', function () {
       'closedToday' => __('Closed today', 'hamersfix'),
       'zipOk'       => __('✓ Great — we serve %s.', 'hamersfix'),
       'zipOut'      => __('Outside our usual area — send the request anyway and we’ll check.', 'hamersfix'),
-      'errName'     => __('Please enter your name.', 'hamersfix'),
+      'errFirst'    => __('Please enter your first name.', 'hamersfix'),
+      'errLast'     => __('Please enter your last name.', 'hamersfix'),
       'errPhone'    => __('Please enter a valid 10-digit phone number.', 'hamersfix'),
-      'errAddress'  => __('Please enter your address or ZIP code.', 'hamersfix'),
+      'errZip'      => __('Please enter your 5-digit ZIP code.', 'hamersfix'),
+      'errAddress'  => __('Please enter your street address.', 'hamersfix'),
+      'errDate'     => __('Please pick a day from today onwards.', 'hamersfix'),
       'errService'  => __('Please choose an appliance.', 'hamersfix'),
       'errMessage'  => __('Please describe the issue.', 'hamersfix'),
       'errGeneric'  => __('Something went wrong. Please call us.', 'hamersfix'),
@@ -182,8 +185,8 @@ function hf_thanks_url() {
 /** Built-in "What happens next" steps of the Thank You page (overridable per page in ACF). */
 function hf_thanks_default_steps() {
   return [
-    ['title' => __('We call you back', 'hamersfix'), 'text' => __('A dispatcher calls the number you left to confirm the appliance, the issue and your address.', 'hamersfix'), 'time' => __('During business hours', 'hamersfix')],
-    ['title' => __('We agree on a visit', 'hamersfix'), 'text' => __('You pick an arrival window that works for you — same-day when a technician is free in your area.', 'hamersfix'), 'time' => __('Same-day when available', 'hamersfix')],
+    ['title' => __('We got your request', 'hamersfix'), 'text' => __('Your details, the appliance and the day and time you prefer are with our office.', 'hamersfix'), 'time' => __('Just now', 'hamersfix')],
+    ['title' => __('We confirm the time by text', 'hamersfix'), 'text' => __('You get a text message with the confirmed day and arrival window — same-day when a technician is free in your area.', 'hamersfix'), 'time' => __('During business hours', 'hamersfix')],
     ['title' => __('Diagnosis and a written quote', 'hamersfix'), 'text' => __('The technician finds the fault and gives you a flat-rate quote. Nothing is repaired until you approve it.', 'hamersfix'), 'time' => __('You approve before any work', 'hamersfix')],
   ];
 }

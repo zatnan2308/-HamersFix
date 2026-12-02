@@ -540,3 +540,6 @@
 @media (prefers-reduced-motion: reduce) {
   .hf-leads * { transition: none !important; }
 }
+
+/* Housecall Pro card on a lead: room between the facts and the "Send again" button */
+.hf-hcp-send { margin-top: 12px; }

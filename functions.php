@@ -11,7 +11,7 @@
 
 if (!defined('ABSPATH')) exit;
 
-define('HF_VERSION', '1.4.4');
+define('HF_VERSION', '1.5.0');
 define('HF_DIR', get_template_directory());
 define('HF_URI', get_template_directory_uri());
 
@@ -37,6 +37,7 @@ $hf_includes = [
   'inc/editor.php',       // classic editor for ACF-driven page templates
   'inc/leads/leads-core.php',    // leads: tables, settings, classification
   'inc/leads/leads-capture.php', // leads: form + phone-click endpoints, email
+  'inc/leads/leads-hcp.php',     // leads: every new request also becomes a Housecall Pro lead
   'inc/leads/leads-front.php',   // leads: front-end JS/CSS, GTM/gtag, hero panel
   'inc/leads/leads-admin.php',   // leads: admin "Leads" screens + statistics
   'inc/work-gallery.php',        // "Recent repairs" photo / video gallery on every page
