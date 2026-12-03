@@ -301,6 +301,8 @@ function hf_leads_settings_defaults() {
     'hcp_enabled'           => 0,   // send every new request to Housecall Pro as a lead
     'hcp_lead_source'       => 'Website', // lead source shown in Housecall Pro ('' = send none)
     'hcp_tags'              => 'website', // comma-separated tags put on the lead ('' = none)
+    'hcp_items_enabled'     => 1,   // put the price book service of the appliance (name + price) on the lead
+    'hcp_items'             => [],  // appliance slug => ['name' => service in the price book, 'price' => '89']; [] = the built-in table (hf_hcp_item_defaults())
   ];
 }
 

@@ -543,3 +543,27 @@
 
 /* Housecall Pro card on a lead: room between the facts and the "Send again" button */
 .hf-hcp-send { margin-top: 12px; }
+
+/* Leads → Settings → Housecall Pro: appliance → price book service */
+.hf-hcp-warn { margin: 10px 0 0; max-width: 640px; }
+.hf-leads table.hf-hcp-items { margin: 14px 0 8px; border-collapse: collapse; max-width: 760px; width: 100%; }
+.hf-leads .hf-hcp-items th, .hf-leads .hf-hcp-items td { padding: 5px 12px 5px 0; width: auto; text-align: left; vertical-align: middle; border: 0; }
+.hf-leads .hf-hcp-items thead th { padding-bottom: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--hf-ink-3); white-space: nowrap; }
+.hf-leads .hf-hcp-items tbody th { font-weight: 500; color: var(--hf-ink-2); white-space: nowrap; }
+.hf-leads .hf-hcp-items tbody th label { font-weight: inherit; }
+.hf-leads .hf-hcp-items td:nth-child(2) { width: 46%; }
+.hf-leads .hf-hcp-items td:nth-child(2) input { width: 100%; min-width: 220px; }
+.hf-hcp-items__hint { display: block; margin-top: 4px; }
+.hf-hcp-items__state { white-space: nowrap; }
+.hf-hcp-items__price { white-space: nowrap; color: var(--hf-ink-3); }
+.hf-leads .hf-hcp-items__price input { width: 78px; margin-left: 4px; }
+@media (max-width: 782px) {
+  .hf-leads .hf-hcp-items, .hf-leads .hf-hcp-items tbody, .hf-leads .hf-hcp-items tr, .hf-leads .hf-hcp-items th, .hf-leads .hf-hcp-items td { display: block; width: auto; }
+  .hf-leads .hf-hcp-items thead { display: none; }
+  .hf-leads .hf-hcp-items tr { padding: 10px 0; border-top: 1px solid var(--hf-line, #e5e7eb); }
+  .hf-leads .hf-hcp-items td:nth-child(2) { width: auto; }
+  .hf-leads .hf-hcp-items td:nth-child(2) input { min-width: 0; }
+  .hf-leads .hf-hcp-items td.hf-hcp-items__price { display: flex; align-items: center; gap: 6px; }
+  .hf-leads .form-table .hf-hcp-items td.hf-hcp-items__price input[type="text"] { display: inline-block; width: 120px; margin: 0; }
+  .hf-leads .hf-hcp-items td.hf-hcp-items__state:has(.hf-muted:only-child) { display: none; }
+}

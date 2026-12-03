@@ -13,6 +13,7 @@ if (!defined('ABSPATH')) exit;
 
 add_action('admin_post_hf_leads_hcp_test', 'hf_la_handle_hcp_test');
 add_action('admin_post_hf_leads_hcp_test_lead', 'hf_la_handle_hcp_test_lead');
+add_action('admin_post_hf_leads_hcp_add_source', 'hf_la_handle_hcp_add_source');
 add_action('admin_post_hf_lead_hcp_push', 'hf_la_handle_hcp_push');
 
 /** Message of the last Housecall Pro action, shown once by hf_la_render_notices(). */
@@ -41,8 +42,22 @@ function hf_la_hcp_save_key() {
   return 'saved';
 }
 
-/** Sanitize the three Housecall Pro settings that live in hf_leads_settings. */
+/** Sanitize the Housecall Pro settings that live in hf_leads_settings. */
 function hf_la_hcp_sanitize(array $in, array &$out) {
+  // The table of price book services. Not posted (a copy of the screen from before it
+  // existed) → both keys are left out and the saved values stay.
+  if (isset($in['hcp_items']) && is_array($in['hcp_items'])) {
+    $out['hcp_items_enabled'] = !empty($in['hcp_items_enabled']) ? 1 : 0;
+    $items = [];
+    foreach (array_keys(hf_lead_services()) as $slug) {
+      $row   = (isset($in['hcp_items'][$slug]) && is_array($in['hcp_items'][$slug])) ? $in['hcp_items'][$slug] : [];
+      $name  = (isset($row['name']) && is_scalar($row['name'])) ? hf_leads_clip(sanitize_text_field((string) $row['name']), 120) : '';
+      $cents = hf_hcp_cents((isset($row['price']) && is_scalar($row['price'])) ? (string) $row['price'] : '');
+      $items[$slug] = ['name' => $name, 'price' => ($name !== '' && $cents > 0) ? hf_hcp_price_text($cents) : ''];
+    }
+    $out['hcp_items'] = $items;
+  }
+
   $out['hcp_enabled'] = !empty($in['hcp_enabled']) ? 1 : 0;
   $src = (isset($in['hcp_lead_source']) && is_scalar($in['hcp_lead_source'])) ? sanitize_text_field((string) $in['hcp_lead_source']) : '';
   $out['hcp_lead_source'] = hf_leads_clip($src, 60);
@@ -55,9 +70,88 @@ function hf_la_hcp_sanitize(array $in, array &$out) {
   $out['hcp_tags'] = implode(', ', array_slice(array_unique($tags), 0, 8));
 }
 
+/** "Dec 3, 2026 2:15 PM" of the last "Check the connection", or ''. */
+function hf_la_hcp_checked_at(array $account) {
+  return $account['at'] ? wp_date('M j, Y g:i A', $account['at']) : '';
+}
+
+/** Lead source field: suggests the lead sources of the account and says when the typed one is not among them. */
+function hf_la_hcp_source_field(array $s, array $account) {
+  $html = sprintf(
+    '<input type="text" name="hf_leads[hcp_lead_source]" id="hf-set-hcp_lead_source" value="%s" class="regular-text" placeholder="Website" autocomplete="off" spellcheck="false"%s>',
+    esc_attr((string) $s['hcp_lead_source']),
+    $account['lead_sources'] ? ' list="hf-hcp-sources"' : ''
+  );
+  if ($account['lead_sources']) {
+    $html .= '<datalist id="hf-hcp-sources">';
+    foreach ($account['lead_sources'] as $n) $html .= '<option value="' . esc_attr($n) . '"></option>';
+    $html .= '</datalist>';
+  }
+  if (hf_hcp_lead_source_state($account) === 'missing') {
+    $html .= '<p class="hf-note hf-note--warn hf-hcp-warn">' . esc_html(sprintf(
+      /* translators: 1: lead source typed in the settings, 2: date of the last check, 3: lead sources of the account */
+      __('“%1$s” is not among the lead sources of your Housecall Pro account (checked %2$s), so leads arrive without a source. Add it with “Add the lead source” under Tools, or use one that is there: %3$s.', 'hamersfix'),
+      (string) $s['hcp_lead_source'],
+      hf_la_hcp_checked_at($account),
+      $account['lead_sources'] ? implode(', ', $account['lead_sources']) : '—'
+    )) . '</p>';
+  }
+  return $html;
+}
+
+/** The table "appliance in the form → service in the Housecall Pro price book". */
+function hf_la_hcp_items_table(array $account) {
+  $items  = hf_hcp_items();
+  $check  = hf_hcp_items_check($account);
+  $known  = is_array($account['services']);
+  $html   = '<table class="hf-hcp-items"><thead><tr><th scope="col">' . esc_html__('Appliance in the form', 'hamersfix') . '</th><th scope="col">' . esc_html__('Service in Housecall Pro', 'hamersfix') . '</th><th scope="col">' . esc_html__('Price', 'hamersfix') . '</th>';
+  if ($known) $html .= '<th scope="col">' . esc_html__('Price book', 'hamersfix') . '</th>';
+  $html  .= '</tr></thead><tbody>';
+  foreach (hf_lead_services() as $slug => $label) {
+    $row  = $items[$slug];
+    $id   = 'hf-hcp-item-' . $slug;
+    $html .= '<tr><th scope="row"><label for="' . esc_attr($id) . '">' . esc_html($label) . '</label></th>';
+    $c    = isset($check[$slug]) ? $check[$slug] : null;
+    $near = ($c && $c['state'] === 'missing' && $c['closest'] !== '')
+      ? '<span class="hf-hcp-items__hint hf-small hf-muted">' . esc_html(sprintf(/* translators: %s: service name */ __('Closest in the price book: “%s”', 'hamersfix'), $c['closest'])) . '</span>'
+      : '';
+    $html .= sprintf(
+      '<td><input type="text" name="hf_leads[hcp_items][%1$s][name]" id="%2$s" value="%3$s" placeholder="%4$s" autocomplete="off" spellcheck="false"%5$s>%6$s</td>',
+      esc_attr($slug), esc_attr($id), esc_attr($row['name']), esc_attr__('— nothing is added —', 'hamersfix'), $known ? ' list="hf-hcp-services"' : '', $near
+    );
+    $html .= sprintf(
+      '<td class="hf-hcp-items__price"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" name="hf_leads[hcp_items][%1$s][price]" value="%2$s" aria-label="%3$s" autocomplete="off"></td>',
+      esc_attr($slug), esc_attr($row['price']), esc_attr(sprintf(__('Price for %s, in dollars', 'hamersfix'), $label))
+    );
+    if ($known) {
+      if (!$c)                           $cell = '<span class="hf-muted">—</span>';
+      elseif ($c['state'] === 'ok')      $cell = '<span class="hf-badge hf-badge--ok">' . esc_html__('found', 'hamersfix') . '</span>';
+      elseif ($c['state'] === 'price')   $cell = '<span class="hf-badge hf-badge--warn">' . esc_html(sprintf(__('there: %s', 'hamersfix'), hf_hcp_service_price_text($c['service']))) . '</span>';
+      else                               $cell = '<span class="hf-badge hf-badge--warn">' . esc_html__('not found', 'hamersfix') . '</span>';
+      $html .= '<td class="hf-hcp-items__state">' . $cell . '</td>';
+    }
+    $html .= '</tr>';
+  }
+  $html .= '</tbody></table>';
+  if ($known) {
+    $html .= '<datalist id="hf-hcp-services">';
+    foreach ($account['services'] as $svc) {
+      $html .= '<option value="' . esc_attr($svc['name']) . '">' . esc_html(hf_hcp_service_price_text($svc) . ($svc['category'] !== '' ? ' · ' . $svc['category'] : '')) . '</option>';
+    }
+    $html .= '</datalist>';
+    $html .= '<p class="hf-small hf-muted">' . esc_html(sprintf(
+      /* translators: 1: number of services, 2: date */
+      __('Compared with the %1$s services of your Housecall Pro price book on %2$s. Start typing a name to pick one of them.', 'hamersfix'),
+      number_format_i18n(count($account['services'])), hf_la_hcp_checked_at($account)
+    )) . '</p>';
+  }
+  return $html;
+}
+
 /** The "Housecall Pro" card inside the settings form. */
 function hf_la_hcp_settings_card(array $s) {
-  $hint = hf_hcp_key_hint();
+  $hint    = hf_hcp_key_hint();
+  $account = hf_hcp_account();
   hf_la_card_open(__('Housecall Pro', 'hamersfix'), __('Every new request from the website is also created in Housecall Pro as a lead (Job inbox → API Leads).', 'hamersfix'));
   if (!empty($s['hcp_enabled']) && $hint === '') {
     echo '<p class="hf-note hf-note--warn">' . esc_html__('Sending is switched on, but no API key is saved — nothing is sent yet.', 'hamersfix') . '</p>';
@@ -86,8 +180,8 @@ function hf_la_hcp_settings_card(array $s) {
   hf_la_setting_row(
     __('Lead source', 'hamersfix'),
     'hf-set-hcp_lead_source',
-    hf_la_text_input('hcp_lead_source', $s['hcp_lead_source'], 'Website'),
-    esc_html__('How these leads are labelled in Housecall Pro reports. Use a lead source that exists in your Housecall Pro account, or leave empty to send none.', 'hamersfix')
+    hf_la_hcp_source_field($s, $account),
+    esc_html__('How these leads are labelled in Housecall Pro reports. It must be a lead source that exists in your Housecall Pro account — one that is not there is refused, and the lead then arrives without a source. Leave empty to send none.', 'hamersfix')
   );
   hf_la_setting_row(
     __('Tags', 'hamersfix'),
@@ -95,29 +189,49 @@ function hf_la_hcp_settings_card(array $s) {
     hf_la_text_input('hcp_tags', $s['hcp_tags'], 'website'),
     esc_html__('Optional, comma-separated. Put on every lead sent from the website.', 'hamersfix')
   );
+  hf_la_setting_row(
+    __('Price book services', 'hamersfix'),
+    '',
+    hf_la_switch('hcp_items_enabled', !empty($s['hcp_items_enabled']), __('Put the service of the chosen appliance, with its price, on the lead', 'hamersfix')) . hf_la_hcp_items_table($account),
+    esc_html__('The service is already on the lead when it becomes an estimate or a job. Type the names as they are in your Housecall Pro price book; leave a name empty to add nothing for that appliance. “Check the connection” under Tools compares this table with the price book.', 'hamersfix')
+  );
   echo '</tbody></table>';
   echo '<p class="hf-muted hf-small">' . esc_html__('In Housecall Pro also switch on: My Apps → Job inbox → API Leads. Without it the leads are accepted but not shown in the inbox.', 'hamersfix') . '</p>';
   hf_la_card_close();
 }
 
-/** Two checks for the Tools card. */
+/** The Housecall Pro checks for the Tools card. */
 function hf_la_hcp_tools() {
   $has = hf_hcp_api_key() !== '';
   $off = $has ? [] : ['disabled' => 'disabled'];
+  $src = trim((string) hf_leads_settings('hcp_lead_source'));
   ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-tool">
     <input type="hidden" name="action" value="hf_leads_hcp_test">
     <?php wp_nonce_field('hf_leads_hcp_test'); ?>
-    <h3><?php esc_html_e('Housecall Pro: check the key', 'hamersfix'); ?></h3>
-    <p class="description"><?php echo esc_html($has ? __('Asks Housecall Pro whether the saved API key is accepted. Changes nothing there.', 'hamersfix') : __('Save an API key first.', 'hamersfix')); ?></p>
+    <h3><?php esc_html_e('Housecall Pro: check the connection', 'hamersfix'); ?></h3>
+    <p class="description"><?php echo esc_html($has ? __('Asks Housecall Pro whether the saved API key is accepted, and compares the lead source and the price book services of the settings with your account. Changes nothing there.', 'hamersfix') : __('Save an API key first.', 'hamersfix')); ?></p>
     <?php submit_button(__('Check the connection', 'hamersfix'), 'secondary', 'submit', false, $off); ?>
   </form>
+  <?php if ($src !== '' && hf_hcp_lead_source_state() !== 'ok') : ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-tool">
+      <input type="hidden" name="action" value="hf_leads_hcp_add_source">
+      <?php wp_nonce_field('hf_leads_hcp_add_source'); ?>
+      <h3><?php esc_html_e('Housecall Pro: add the lead source', 'hamersfix'); ?></h3>
+      <p class="description"><?php echo esc_html(sprintf(
+        /* translators: %s: lead source name */
+        __('Creates the lead source “%s” in Housecall Pro if it is not there yet. Until it exists, Housecall Pro refuses it and website leads arrive without a source.', 'hamersfix'),
+        $src
+      )); ?></p>
+      <?php submit_button(sprintf(/* translators: %s: lead source name */ __('Add “%s” to Housecall Pro', 'hamersfix'), $src), 'secondary', 'submit', false, $off); ?>
+    </form>
+  <?php endif; ?>
   <?php $confirm = 'return confirm(' . wp_json_encode(__('Create one test lead (“Website Test”) in Housecall Pro? You can delete it there afterwards.', 'hamersfix')) . ');'; ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="hf-tool" onsubmit="<?php echo esc_attr($confirm); ?>">
     <input type="hidden" name="action" value="hf_leads_hcp_test_lead">
     <?php wp_nonce_field('hf_leads_hcp_test_lead'); ?>
     <h3><?php esc_html_e('Housecall Pro: send a test lead', 'hamersfix'); ?></h3>
-    <p class="description"><?php esc_html_e('Creates one lead named “Website Test” so you can see where website requests appear in Housecall Pro. No customer is contacted.', 'hamersfix'); ?></p>
+    <p class="description"><?php esc_html_e('Creates one lead named “Website Test”, built like a real request (lead source, tags, a price book service), so you can see where website requests appear in Housecall Pro and what it accepts. No customer is contacted.', 'hamersfix'); ?></p>
     <?php submit_button(__('Send a test lead', 'hamersfix'), 'secondary', 'submit', false, $off); ?>
   </form>
   <?php
@@ -126,15 +240,24 @@ function hf_la_hcp_tools() {
 function hf_la_handle_hcp_test() {
   check_admin_referer('hf_leads_hcp_test');
   hf_la_require_cap(hf_la_admin_cap());
-  list($ok, $msg) = hf_hcp_test_connection();
+  list($ok, $msg, $warn) = hf_hcp_test_connection();
   hf_la_hcp_flash($msg);
-  hf_la_redirect(hf_la_settings_url(), ['hf_notice' => $ok ? 'hcp_ok' : 'hcp_fail']);
+  hf_la_redirect(hf_la_settings_url(), ['hf_notice' => $ok ? ($warn ? 'hcp_warn' : 'hcp_ok') : 'hcp_fail']);
 }
 
 function hf_la_handle_hcp_test_lead() {
   check_admin_referer('hf_leads_hcp_test_lead');
   hf_la_require_cap(hf_la_admin_cap());
-  list($ok, $msg) = hf_hcp_send_test_lead();
+  list($ok, $msg, $warn) = hf_hcp_send_test_lead();
+  hf_la_hcp_flash($msg);
+  hf_la_redirect(hf_la_settings_url(), ['hf_notice' => $ok ? ($warn ? 'hcp_warn' : 'hcp_ok') : 'hcp_fail']);
+}
+
+/** "Add the lead source": creates the lead source of the settings in Housecall Pro when it is missing. */
+function hf_la_handle_hcp_add_source() {
+  check_admin_referer('hf_leads_hcp_add_source');
+  hf_la_require_cap(hf_la_admin_cap());
+  list($ok, $msg) = hf_hcp_ensure_lead_source();
   hf_la_hcp_flash($msg);
   hf_la_redirect(hf_la_settings_url(), ['hf_notice' => $ok ? 'hcp_ok' : 'hcp_fail']);
 }

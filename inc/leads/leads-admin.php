@@ -232,10 +232,11 @@ function hf_la_render_notices() {
       $msg = sprintf(_n('%s site-activity event deleted. Leads were not touched.', '%s site-activity events deleted. Leads were not touched.', $n, 'hamersfix'), number_format_i18n($n));
       break;
     case 'hcp_ok':
+    case 'hcp_warn': // done, but something in the answer needs attention
     case 'hcp_fail': // Housecall Pro: the answer of the last check / send (admin-hcp.php)
-      $type = $key === 'hcp_ok' ? 'success' : 'error';
+      $type = $key === 'hcp_ok' ? 'success' : ($key === 'hcp_warn' ? 'warning' : 'error');
       $flash = hf_la_hcp_flash();
-      $msg  = ($key === 'hcp_ok' ? __('Housecall Pro:', 'hamersfix') : __('Housecall Pro — not done:', 'hamersfix')) . ' ' . ($flash !== '' ? $flash : __('see the lead for details.', 'hamersfix'));
+      $msg  = ($key === 'hcp_fail' ? __('Housecall Pro — not done:', 'hamersfix') : __('Housecall Pro:', 'hamersfix')) . ' ' . ($flash !== '' ? $flash : __('see the lead for details.', 'hamersfix'));
       break;
     case 'error':
       $type = 'error';
