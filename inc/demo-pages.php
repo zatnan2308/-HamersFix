@@ -502,8 +502,8 @@ function hf_demo_apply_seo($overwrite, &$count) {
       'Appliance Deep Cleaning — Refrigerator & Oven | HamersFix',
       'Professional refrigerator and oven deep cleaning across Northeast Georgia. Safe products, sanitized surfaces, odor removal — book the fridge + oven combo and save.'],
     ['template-air-vent.php', 'air-vent-cleaning',
-      'Air Vent Cleaning in Northeast Georgia — From $179 | HamersFix',
-      'Professional air vent cleaning from $179 — includes dryer vent inspection and flexible vent hose replacement. Better airflow, less dust, residential & commercial.'],
+      'Air Vent Cleaning in Northeast Georgia — From $195 | HamersFix',
+      'Professional air vent cleaning from $195 — includes dryer vent inspection and flexible vent hose replacement. Better airflow, less dust, residential & commercial.'],
   ];
   foreach ($seo as $row) {
     $pid = hf_demo_page_id($row[0], $row[1]);

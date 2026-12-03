@@ -49,7 +49,7 @@ add_action('acf/init', function () {
         ['key' => 'field_hf_dc_b_eyebrow', 'label' => 'Eyebrow', 'name' => 'eyebrow', 'type' => 'text'],
         ['key' => 'field_hf_dc_b_h2', 'label' => 'Heading', 'name' => 'h2', 'type' => 'text'],
         ['key' => 'field_hf_dc_b_sub', 'label' => 'Subheading', 'name' => 'sub', 'type' => 'text'],
-        ['key' => 'field_hf_dc_b_price', 'label' => 'Price', 'name' => 'price', 'type' => 'text', 'instructions' => 'e.g. “From $265”. Leave empty to hide.'],
+        ['key' => 'field_hf_dc_b_price', 'label' => 'Price', 'name' => 'price', 'type' => 'text', 'instructions' => 'e.g. “From $150”. Leave empty to hide.'],
         ['key' => 'field_hf_dc_b_chip', 'label' => 'Chip text', 'name' => 'chip', 'type' => 'text'],
         ['key' => 'field_hf_dc_b_items', 'label' => 'Checklist', 'name' => 'items', 'type' => 'repeater', 'layout' => 'table', 'button_label' => 'Add item', 'sub_fields' => [
           ['key' => 'field_hf_dc_b_item', 'label' => 'Text', 'name' => 'text', 'type' => 'text'],

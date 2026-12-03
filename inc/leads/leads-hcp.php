@@ -187,11 +187,17 @@ function hf_hcp_item_defaults() {
     'oven'       => 'Oven / Range Diagnostic',
     'cooktop'    => 'Cooktop Diagnostic',
     'commercial' => 'Commercial Appliance Diagnostic Service Call',
+    'air-vent'   => 'Dryer Vent Cleaning', // deep cleaning has several services (refrigerator, single / double oven) — the office picks
   ];
+  $vent = 19500; // the "from" price of the Air Vent Cleaning page
+  if (function_exists('hf_air_vent_defaults')) {
+    $v = hf_air_vent_defaults();
+    if (!empty($v['hero']['price_from']) && hf_hcp_cents($v['hero']['price_from']) > 0) $vent = hf_hcp_cents($v['hero']['price_from']);
+  }
   $out = [];
   foreach (hf_lead_services() as $slug => $label) {
     $name  = isset($names[$slug]) ? $names[$slug] : '';
-    $cents = $slug === 'commercial' ? $com : $std;
+    $cents = $slug === 'commercial' ? $com : ($slug === 'air-vent' ? $vent : $std);
     $out[$slug] = ['name' => $name, 'price' => ($name !== '' && $cents > 0) ? hf_hcp_price_text($cents) : ''];
   }
   return $out;
