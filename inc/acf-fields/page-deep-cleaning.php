@@ -60,7 +60,7 @@ add_action('acf/init', function () {
       ['key' => 'field_hf_dc_tab_combo', 'label' => 'Combo', 'type' => 'tab'],
       ['key' => 'field_hf_dc_combo_badge', 'label' => 'Badge', 'name' => 'combo_badge', 'type' => 'text', 'placeholder' => $d['combo']['badge']],
       ['key' => 'field_hf_dc_combo_h2', 'label' => 'Heading', 'name' => 'combo_h2', 'type' => 'text', 'placeholder' => $d['combo']['h2']],
-      ['key' => 'field_hf_dc_combo_price', 'label' => 'Price', 'name' => 'combo_price', 'type' => 'text', 'placeholder' => $d['combo']['price'], 'instructions' => 'e.g. “From $430”. Leave empty to hide.'],
+      ['key' => 'field_hf_dc_combo_price', 'label' => 'Price', 'name' => 'combo_price', 'type' => 'text', 'placeholder' => $d['combo']['price'], 'instructions' => 'Combo price, e.g. “From $375”. Leave empty to hide.'],
       ['key' => 'field_hf_dc_combo_intro', 'label' => 'Intro', 'name' => 'combo_intro', 'type' => 'textarea', 'rows' => 3],
       ['key' => 'field_hf_dc_combo_ptitle', 'label' => 'Panel title', 'name' => 'combo_panel_title', 'type' => 'text', 'placeholder' => $d['combo']['panel_title']],
       ['key' => 'field_hf_dc_combo_pmeta', 'label' => 'Panel meta', 'name' => 'combo_panel_meta', 'type' => 'text', 'placeholder' => $d['combo']['panel_meta']],

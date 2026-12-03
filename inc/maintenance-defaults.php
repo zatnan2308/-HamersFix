@@ -85,7 +85,7 @@ function hf_deep_cleaning_defaults() {
       'badge'  => 'Combo special',
       'h2'     => 'Refrigerator + oven deep cleaning',
       'intro'  => 'Save time and money by scheduling both services together. One visit, one appointment, two appliances left spotless, sanitary, and running efficiently.',
-      'price'  => 'From $430',
+      'price'  => '', // no combo price until the client names one ($430 was above $250 + $150 of his price book)
       'panel_title' => 'Both appliances, one visit',
       'panel_meta'  => 'Everything included',
       'rows' => [
