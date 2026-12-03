@@ -186,7 +186,7 @@ function hf_hcp_item_defaults() {
     'dishwasher' => 'Dishwasher Diagnostic',
     'oven'       => 'Oven / Range Diagnostic',
     'cooktop'    => 'Cooktop Diagnostic',
-    'commercial' => 'Commercial Appliance Diagnostic Service',
+    'commercial' => 'Commercial Appliance Diagnostic Service Call',
   ];
   $out = [];
   foreach (hf_lead_services() as $slug => $label) {
@@ -509,22 +509,42 @@ function hf_hcp_account() {
 }
 
 /**
- * Every page of a list endpoint.
+ * The pages of a list endpoint, 100 rows each. The page count of the answer is not relied
+ * on (the live price book came back as 100 rows and nothing more, 2026-12-03): the next
+ * page is asked for as long as the last one was full, and reading stops on a short page,
+ * an empty page, or a page that repeats the one before it.
+ * @param string $query extra query string, starting with "&"
  * @return array[]|null the rows; null when the first page could not be read ($error says why)
  */
-function hf_hcp_fetch_all($path, $list_key, &$error = '', $max_pages = 5) {
-  $rows = [];
+function hf_hcp_fetch_all($path, $list_key, &$error = '', $max_pages = 5, $query = '') {
+  $rows = []; $size = 100; $prev = '';
   for ($page = 1; $page <= $max_pages; $page++) {
-    $r = hf_hcp_request('GET', $path . '?page_size=100&page=' . $page);
+    $r = hf_hcp_request('GET', $path . '?page_size=' . $size . '&page=' . $page . $query);
     if ($r['error'] !== '') {
       if ($page === 1) { $error = $r['error']; return null; }
       break;
     }
-    $list = (isset($r['data'][$list_key]) && is_array($r['data'][$list_key])) ? $r['data'][$list_key] : [];
-    foreach ($list as $row) if (is_array($row)) $rows[] = $row;
-    if (!$list || $page >= (isset($r['data']['total_pages']) ? (int) $r['data']['total_pages'] : 1)) break;
+    $list = (isset($r['data'][$list_key]) && is_array($r['data'][$list_key])) ? array_values(array_filter($r['data'][$list_key], 'is_array')) : [];
+    if (!$list) break;
+    $sig = md5((string) wp_json_encode($list[0]));
+    if ($sig === $prev) break; // "page" was ignored: the same rows again
+    $prev = $sig;
+    foreach ($list as $row) $rows[] = $row;
+    if (count($list) < $size) break;
   }
   return $rows;
+}
+
+/** One price book row of the API → what is kept on the site, or null. */
+function hf_hcp_service_row($row) {
+  $n = (is_array($row) && isset($row['name']) && is_scalar($row['name'])) ? hf_leads_clip(sanitize_text_field((string) $row['name']), 120) : '';
+  if ($n === '') return null;
+  return [
+    'name'        => $n,
+    'price'       => (isset($row['price']) && is_numeric($row['price'])) ? (int) $row['price'] : 0, // cents
+    'description' => (isset($row['description']) && is_scalar($row['description'])) ? hf_leads_clip(sanitize_textarea_field((string) $row['description']), 400) : '',
+    'category'    => (isset($row['category']['name']) && is_scalar($row['category']['name'])) ? hf_leads_clip(sanitize_text_field((string) $row['category']['name']), 60) : '',
+  ];
 }
 
 /**
@@ -534,7 +554,7 @@ function hf_hcp_fetch_all($path, $list_key, &$error = '', $max_pages = 5) {
 function hf_hcp_refresh_account() {
   $e1 = ''; $e2 = '';
   $src = hf_hcp_fetch_all('/lead_sources', 'lead_sources', $e1, 3);
-  $svc = hf_hcp_fetch_all('/api/price_book/services', 'data', $e2, 5);
+  $svc = hf_hcp_fetch_all('/api/price_book/services', 'data', $e2, 8); // up to 800 services
   $a   = ['at' => time(), 'lead_sources' => null, 'services' => null];
   if ($src !== null) {
     $a['lead_sources'] = [];
@@ -546,14 +566,23 @@ function hf_hcp_refresh_account() {
   if ($svc !== null) {
     $a['services'] = [];
     foreach ($svc as $row) {
-      $n = isset($row['name']) && is_scalar($row['name']) ? hf_leads_clip(sanitize_text_field((string) $row['name']), 120) : '';
-      if ($n === '') continue;
-      $a['services'][] = [
-        'name'        => $n,
-        'price'       => isset($row['price']) && is_numeric($row['price']) ? (int) $row['price'] : 0, // cents
-        'description' => isset($row['description']) && is_scalar($row['description']) ? hf_leads_clip(sanitize_textarea_field((string) $row['description']), 600) : '',
-        'category'    => isset($row['category']['name']) && is_scalar($row['category']['name']) ? hf_leads_clip(sanitize_text_field((string) $row['category']['name']), 60) : '',
-      ];
+      $s = hf_hcp_service_row($row);
+      if ($s) $a['services'][] = $s;
+    }
+    // A name of the settings that is not among the rows read (a price book longer than
+    // what is read in one go) is looked up by itself, so the answer does not depend on
+    // the size of the price book.
+    foreach (hf_hcp_items() as $item) {
+      if ($item['name'] === '') continue;
+      foreach ($a['services'] as $s) if (hf_hcp_same($s['name'], $item['name'])) continue 2;
+      $e3    = '';
+      $found = hf_hcp_fetch_all('/api/price_book/services', 'data', $e3, 1, '&q=' . rawurlencode($item['name']));
+      foreach ((array) $found as $row) {
+        $s = hf_hcp_service_row($row);
+        if (!$s) continue;
+        foreach ($a['services'] as $have) if (hf_hcp_same($have['name'], $s['name']) && $have['category'] === $s['category']) continue 2;
+        $a['services'][] = $s; // the hit itself, or — when the name is misspelled — candidates for "closest"
+      }
     }
   }
   update_option(HF_HCP_ACCOUNT_OPTION, $a, false);
